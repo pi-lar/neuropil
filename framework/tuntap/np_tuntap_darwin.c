@@ -33,6 +33,10 @@
 
 #include "tuntap/np_tuntap.h"
 
+void np_tuntap_dns_add(struct np_tuntap *tt,
+                       const char       *domain,
+                       char             *dns_ptr) {}
+
 int _np_tuntap_add_itf(NP_UNUSED const char *iface_name,
                        NP_UNUSED short       flags,
                        char                 *iface_name_out) {
@@ -73,10 +77,10 @@ int _np_tuntap_add_itf(NP_UNUSED const char *iface_name,
   if (iface_name_out) {
     socklen_t optlen = IFNAMSIZ;
     err              = getsockopt(tuntap_fd,
-                     SYSPROTO_CONTROL,
-                     UTUN_OPT_IFNAME,
-                     iface_name_out,
-                     &optlen);
+                                  SYSPROTO_CONTROL,
+                                  UTUN_OPT_IFNAME,
+                                  iface_name_out,
+                                  &optlen);
     if (err < 0) {
       close(tuntap_fd);
       return -1;
@@ -294,8 +298,6 @@ void np_tuntap_route_delete(NP_UNUSED struct np_tuntap *tt,
   close(route_sock);
 }
 
-void np_tuntap_dns_add(NP_UNUSED struct np_tuntap *tt,
-                       const char                 *domain,
 int _np_tuntap_if_up(const struct np_tuntap *tt) {
   // Create socket for interface configuration
   int cfg_sock = socket(AF_INET, SOCK_DGRAM, 0);

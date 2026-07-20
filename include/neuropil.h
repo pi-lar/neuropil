@@ -23,7 +23,7 @@
 extern "C" {
 #endif
 
-#define NEUROPIL_RELEASE "neuropil_1.0.1"
+#define NEUROPIL_RELEASE "neuropil_1.0.2"
 
 #define NEUROPIL_COPYRIGHT                                                     \
   "copyright (C) 2016-2025 neuropil.org, Cologne, Germany"

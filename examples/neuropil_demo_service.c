@@ -32,7 +32,7 @@
 
 bool receive_echo_message(np_context *context, struct np_message *message) {
   char uuid_hex[2 * NP_UUID_BYTES + 1];
-  sodium_bin2hex(uuid_hex, 2 * NP_UUID_BYTES + 1, msg->uuid, NP_UUID_BYTES);
+  sodium_bin2hex(uuid_hex, 2 * NP_UUID_BYTES + 1, message->uuid, NP_UUID_BYTES);
   np_example_print(context, stdout, "Echoing msg %s", uuid_hex);
   np_send_to(context,
              "echo",

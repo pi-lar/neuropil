@@ -6,6 +6,7 @@
 """
 setup.py file for neuropil library
 """
+
 import os
 from distutils.core import Extension
 from setuptools import find_packages, setup
@@ -16,7 +17,7 @@ if PATH:
 
 setup(
     name="neuropil",
-    version="1.0.1",
+    version="1.0.2",
     author="pi-lar GmbH",
     description="""neuropil python bindings""",
     packages=find_packages(exclude=["_cffi_build", "_cffi_build.*"]),
@@ -27,7 +28,7 @@ setup(
     cffi_modules=["neuropil_build.py:ffibuilder"],
     py_modules=["neuropil", "neuropil_search"],
     classifiers=[
-        "Development Status :: 4 - Beta",
+        "Development Status :: 5 - Production/Stable",
         "Environment :: Console",
         "Intended Audience :: Developers",
         "License :: OSI Approved",
