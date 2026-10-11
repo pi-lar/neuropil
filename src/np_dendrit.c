@@ -37,7 +37,6 @@
 
 #include "np_aaatoken.h"
 #include "np_axon.h"
-#include "np_bootstrap.h"
 #include "np_constants.h"
 #include "np_dhkey.h"
 #include "np_eventqueue.h"

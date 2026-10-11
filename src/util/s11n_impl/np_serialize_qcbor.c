@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 
@@ -1169,6 +1169,7 @@ bool np_serializer_read_nptoken(const void      *buffer,
     return false;
   }
   memmove(token->subject, token_element.ptr, MIN(token_element.len, 255));
+  token->subject[token_element.len] = '\0';
 
   QCBORDecode_GetByteStringInMapN(&decoder, 3, &token_element);
   qcbor_error = QCBORDecode_GetAndResetError(&decoder);
@@ -1462,9 +1463,16 @@ bool np_serializer_write_encrypted(void                *crypted_buffer,
   QCBOREncode_AddTag(&encoder, CBOR_TAG_COSE_ENCRYPT0);
   // add empty unprotected element
   QCBOREncode_OpenArray(&encoder);
-  UsefulBufC empty = {.len = 0, .ptr = NULL};
-  QCBOREncode_AddBytes(&encoder, empty);
   // add protected element
+  QCBOREncode_OpenMap(&encoder);
+  // algorithm identifier yet unspecified: xsalsa20poly1305 with IV+MAC
+  int16_t alg = 31415; // use own np-algorithm identifier for now
+  QCBOREncode_AddBytesToMapN(
+      &encoder,
+      1, // encrpyted content algorithm identifier
+      (struct q_useful_buf_c){.ptr = &alg, .len = sizeof(int16_t)});
+  QCBOREncode_CloseMap(&encoder);
+  // add unprotected element
   QCBOREncode_OpenMap(&encoder);
   QCBOREncode_AddBytesToMapN(
       &encoder,
@@ -1508,10 +1516,21 @@ bool np_serializer_read_encrypted(const void    *input_buffer,
   }
 
   QCBORDecode_EnterArray(&decoder, &item);
-  QCBORDecode_GetNext(&decoder,
-                      &item); // step over empty unprotected element
-  QCBORDecode_EnterMap(&decoder, &item);
+
+  QCBORDecode_EnterMap(&decoder, &item); // read protected element
   struct q_useful_buf_c crypt_element = {0};
+  QCBORDecode_GetByteStringInMapN(&decoder, 1, &crypt_element);
+  if (decoder.uLastError == QCBOR_SUCCESS &&
+      crypt_element.len == sizeof(int16_t) &&
+      31415 == *(int16_t *)crypt_element.ptr) {
+    // Process algorithm identifier
+  } else {
+    return false;
+  }
+  QCBORDecode_ExitMap(&decoder);
+
+  // QCBORDecode_GetNext(&decoder, &item);  // read IV element(nonce)
+  QCBORDecode_EnterMap(&decoder, &item); //
   QCBORDecode_GetByteStringInMapN(&decoder, 6, &crypt_element);
   if (decoder.uLastError == QCBOR_SUCCESS &&
       crypt_element.len == crypto_box_NONCEBYTES) {

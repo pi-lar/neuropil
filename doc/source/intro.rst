@@ -65,17 +65,16 @@ Roadmap
 
 * implement realm concept
 * add zero knowledge proof based on ristretto255
-* re-work acknowledge handling to use skiplist and partial acknowledgment
+* re-work acknowledge handling to use np_cupidtree and partial acknowledgment
 * finalize message exchange pattern definitions (missing: one-to-subgroup only)
 * implement back-pressure routing algorithm
-* implement windowing to transmit several messages in one data paket
-* implement multicast encryption
+* implement windowing to transmit several messages in one data packet
 * allow more than one identity on top of a node
+* implement IP-raw network protocol usage 
+* implement multicast encryption
 * allow more configuration options
-* add relaying example node
 * define message callbacks in case of undelivered messages
 * hook in a javascript bindings for message callback handling
-* finalize token / message structure
 * more documentation and test cases
 * ... and many many more ideas ...
 
@@ -83,6 +82,9 @@ Roadmap
 Achieved goals
 ===============================================================================
 
+* add identity and keystore management example code
+* add bootstrap node implementation and example code
+* add relaying example node
 * pubsub group encryption is working
 * distinguish between virtual, private, protected and public mx properties
 * there is an existing Lua and Python binding

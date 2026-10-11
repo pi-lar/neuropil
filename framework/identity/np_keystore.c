@@ -33,6 +33,8 @@
 // TODO: use file attributes to store mac // nonce // fingerprints
 
 struct np_keystore {
+  np_id keystore_id;
+
   np_skiplist_t _denied_identities;
   np_skiplist_t _allowed_identities;
   np_bloom_t   *_denied_identities_filter;
@@ -41,9 +43,8 @@ struct np_keystore {
   bool          is_initialized;
   np_spinlock_t lock;
 
-  char        _dirname[PATH_MAX];
-  np_id       keystore_id;
   np_context *context;
+  char        _dirname[PATH_MAX];
 
   int    _file_descriptor;
   void  *_mmap_region;
@@ -54,13 +55,13 @@ struct np_keystore {
   size_t            identities_size;
   struct np_token **identities;
 };
-typedef struct np_keystore np_keystore_t;
 
 static double            NP_KEYSTORE_SAVE_INTERVAL = 60.0;
 static const char *const _np_hidden_filename       = ".npks";
 static const uint8_t     keystore_filename_length =
     8 /* strnlen("np:npks:", 10) */ + 2 * NP_FINGERPRINT_BYTES + 1;
-static np_keystore_t __keystore = {0};
+
+static struct np_keystore __keystore = {0};
 
 static enum np_return __munmap_keystore_file(size_t size) {
 
@@ -83,13 +84,13 @@ static enum np_return __munmap_keystore_file(size_t size) {
 
 static enum np_return __mmap_keystore_file(size_t size) {
 
-  char keystore_id_str[2 * NP_FINGERPRINT_BYTES + 1];
-  np_id_str(keystore_id_str, __keystore.keystore_id);
+  char keystore_str[2 * NP_FINGERPRINT_BYTES + 1];
+  np_id_str(keystore_str, __keystore.keystore_id);
   char keystore_filename[keystore_filename_length];
   snprintf(keystore_filename,
            keystore_filename_length,
            "np:npks:%s",
-           keystore_id_str);
+           keystore_str);
   bool new_file = false;
 
   char cwd[PATH_MAX];
@@ -181,6 +182,14 @@ static int8_t __all_nptoken_by_fingerprint(NP_UNUSED np_map_reduce_t *mr_args,
   return -1;
 }
 
+static bool __map_nptoken_each(np_map_reduce_t *mr_args, const void *t2) {
+  if (t2 == NULL) return true;
+
+  sll_append(void_ptr, mr_args->map_result, (void *)t2);
+
+  return true;
+}
+
 static bool __map_nptoken_by_fingerprint(np_map_reduce_t *mr_args,
                                          const void      *t2) {
   if (t2 == NULL) return true;
@@ -223,15 +232,24 @@ bool __np_keystore_save(NP_UNUSED np_state_t     *context,
   bool ret = false;
 
   np_spinlock_lock(&__keystore.lock);
-  if (np_skiplist_size(&__keystore._allowed_identities) == 0) {
-    ret = true;
-    goto __np_finally;
-  }
+  // if (np_skiplist_size(&__keystore._allowed_identities) == 0) {
+  //   ret = true;
+  //   goto __np_finally;
+  // }
 
   // calculate size of np_id array and mmap file with new size
   size_t data_size =
       np_skiplist_size(&__keystore._allowed_identities) * NP_FINGERPRINT_BYTES;
-  size_t cbor_size = 8 + crypto_box_NONCEBYTES;
+  size_t cbor_size =
+      12 /* tag + 2*map + sizeof(uint16_t) */ + crypto_box_NONCEBYTES;
+
+  if (data_size + crypto_secretbox_MACBYTES > UINT16_MAX)
+    cbor_size += sizeof(uint32_t);
+  else if (data_size + crypto_secretbox_MACBYTES > UINT8_MAX)
+    cbor_size += sizeof(uint16_t);
+  else if (data_size + crypto_secretbox_MACBYTES >= 24)
+    cbor_size += sizeof(uint8_t);
+
   size_t full_size = data_size + cbor_size + crypto_secretbox_MACBYTES;
 
   if (np_ok != __mmap_keystore_file(full_size)) {
@@ -245,7 +263,7 @@ bool __np_keystore_save(NP_UNUSED np_state_t     *context,
   mr.map_args.io            = &write_pos;
   // mr.map_result               = sll_init_part(void_ptr);
   // mr.reduce                   = __encrypt_keystore_fingerprints;
-  // mr.reduce_args.io           = __keystore.keystore_id;
+  // mr.reduce_args.io           = __keystore.struct np_keystore;
   // mr.reduce_result            = np_tree_create();
 
   np_skiplist_map(&__keystore._allowed_identities, &mr);
@@ -303,6 +321,16 @@ void __shutdown_keystore(np_context *context) {
   np_keystore_destroy(context, __keystore.keystore_id);
 }
 
+enum np_return np_keystore_exists(np_context *context, np_id keystore_id) {
+  enum np_return ret = np_operation_failed;
+
+  if (__keystore.is_initialized &&
+      0 == memcmp(__keystore.keystore_id, keystore_id, NP_FINGERPRINT_BYTES))
+    ret = np_ok;
+
+  return ret;
+}
+
 enum np_return np_keystore_init(np_context   *context,
                                 np_id         keystore_id,
                                 const char   *dirname,
@@ -315,6 +343,7 @@ enum np_return np_keystore_init(np_context   *context,
     __keystore._file_descriptor = 0;
     __keystore._mmap_region     = NULL;
     __keystore._mmap_size       = 0;
+    __keystore.identities_size  = 0;
     realpath(dirname, __keystore._dirname);
 
     memcpy(__keystore.keystore_id, keystore_id, NP_FINGERPRINT_BYTES);
@@ -333,6 +362,7 @@ enum np_return np_keystore_init(np_context   *context,
 
     np_spinlock_unlock(&__keystore.lock);
 
+    // save periodically afterwards
     np_jobqueue_submit_event_periodic(context,
                                       PRIORITY_MOD_USER_DEFAULT,
                                       NP_KEYSTORE_SAVE_INTERVAL,
@@ -346,14 +376,20 @@ enum np_return np_keystore_init(np_context   *context,
 
 enum np_return np_keystore_destroy(NP_UNUSED np_context *context,
                                    NP_UNUSED np_id       keystore_id) {
+  assert(context != NULL);
+  assert(__keystore.is_initialized);
 
-  __munmap_keystore_file(0);
+  // save once before cleaning up
+  struct np_util_event_s evt = {0};
+  __np_keystore_save(context, evt);
 
-  np_spinlock_destroy(&__keystore.lock);
+  np_spinlock_lock(&__keystore.lock);
 
   np_skiplist_destroy(&__keystore._allowed_identities);
   _np_bloom_free(__keystore._denied_identities_filter);
   _np_bloom_free(__keystore._allowed_identities_filter);
+
+  __munmap_keystore_file(0);
 
   for (uint16_t x = 0; x < __keystore.identities_size; x++)
     free(__keystore.identities[x]);
@@ -361,12 +397,19 @@ enum np_return np_keystore_destroy(NP_UNUSED np_context *context,
   if (__keystore.identities != NULL) free(__keystore.identities);
 
   __keystore.is_initialized = false;
+
+  np_spinlock_unlock(&__keystore.lock);
+  np_spinlock_destroy(&__keystore.lock);
+
   return np_ok;
 }
 
-enum np_return np_keystore_check_identity(np_context      *context,
-                                          np_id            keystore_id,
-                                          struct np_token *identity) {
+enum np_return np_keystore_check_identity(np_context            *context,
+                                          const np_id            keystore_id,
+                                          const struct np_token *identity) {
+  assert(context != NULL);
+  assert(__keystore.is_initialized);
+
   enum np_return ret = np_unknown_error;
 
   np_id      identity_fp    = {0};
@@ -412,6 +455,9 @@ enum np_return np_keystore_load_identity(np_context      *context,
                                          np_id            keystore_id,
                                          np_id            fingerprint,
                                          struct np_token *identity) {
+  assert(context != NULL);
+  assert(__keystore.is_initialized);
+
   enum np_return ret = np_invalid_operation;
 
   // __np_try: // noop line, syntactic sugar
@@ -423,12 +469,20 @@ enum np_return np_keystore_load_identity(np_context      *context,
 
   // calculate size of np_id array and mmap file with new size
   size_t full_size = __keystore._mmap_size;
-  size_t cbor_size = 8 + crypto_box_NONCEBYTES;
-  size_t data_size = full_size - cbor_size;
+  size_t cbor_size = 12 + crypto_box_NONCEBYTES;
 
-  if (full_size == 0) {
+  if (full_size - cbor_size - sizeof(uint32_t) > UINT16_MAX)
+    cbor_size += sizeof(uint32_t);
+  else if (full_size - cbor_size - sizeof(uint16_t) > UINT8_MAX)
+    cbor_size += sizeof(uint16_t);
+  else if (full_size - cbor_size - sizeof(uint8_t) >= 24)
+    cbor_size += sizeof(uint8_t);
+
+  if (full_size < cbor_size + crypto_secretbox_MACBYTES) {
     goto __np_catch;
   }
+
+  size_t data_size = full_size - cbor_size;
 
   unsigned char _nonce[crypto_box_NONCEBYTES];
   if (false == np_serializer_read_encrypted(__keystore._mmap_region,
@@ -499,8 +553,9 @@ __np_finally: // noop line, syntactic sugar
 }
 
 enum np_return np_keystore_load_identities(np_context *context,
-                                           np_id       keystore_id) {
+                                           const np_id keystore_id) {
   assert(context != NULL);
+  assert(__keystore.is_initialized);
 
   enum np_return ret = np_invalid_operation;
 
@@ -513,12 +568,20 @@ enum np_return np_keystore_load_identities(np_context *context,
 
   // calculate size of np_id array and mmap file with new size
   size_t full_size = __keystore._mmap_size;
-  size_t cbor_size = 8 + crypto_box_NONCEBYTES;
-  size_t data_size = full_size - cbor_size;
+  size_t cbor_size = 12 + crypto_box_NONCEBYTES;
 
-  if (full_size == 0) {
+  if (full_size - cbor_size - sizeof(uint32_t) > UINT16_MAX)
+    cbor_size += sizeof(uint32_t);
+  else if (full_size - cbor_size - sizeof(uint16_t) > UINT8_MAX)
+    cbor_size += sizeof(uint16_t);
+  else if (full_size - cbor_size - sizeof(uint8_t) >= 24)
+    cbor_size += sizeof(uint8_t);
+
+  if (full_size < cbor_size + crypto_secretbox_MACBYTES) {
     goto __np_catch;
   }
+
+  size_t data_size = full_size - cbor_size;
 
   unsigned char _nonce[crypto_box_NONCEBYTES];
   if (false == np_serializer_read_encrypted(__keystore._mmap_region,
@@ -597,9 +660,13 @@ enum np_return np_keystore_load_identities(np_context *context,
                       __keystore.identities[pos]);
       _np_neuropil_bloom_add(__keystore._allowed_identities_filter,
                              keystore_member);
+    } else {
+      __keystore.identities_size--;
     }
     current_pos += NP_FINGERPRINT_BYTES;
   }
+
+  ret = np_ok;
 
 __np_catch:
   __munmap_keystore_file(0);
@@ -610,10 +677,11 @@ __np_finally: // noop line, syntactic sugar
   return ret;
 }
 
-enum np_return np_keystore_store_identity(np_context      *context,
-                                          np_id            keystore_id,
-                                          struct np_token *identity) {
+enum np_return np_keystore_store_identity(np_context            *context,
+                                          np_id                  keystore_id,
+                                          const struct np_token *identity) {
   assert(context != NULL);
+  assert(__keystore.is_initialized);
 
   enum np_return ret         = np_invalid_operation;
   np_id          identity_fp = {0};
@@ -701,4 +769,89 @@ __np_finally: // noop line, syntactic sugar
   np_spinlock_unlock(&__keystore.lock);
 
   return ret;
+}
+
+enum np_return np_keystore_remove_identity(np_context *context,
+                                           const np_id keystore_id,
+                                           const np_id identity_fp) {
+  assert(context != NULL);
+  assert(__keystore.is_initialized);
+
+  np_dhkey_t identity_dhkey = {0};
+  memcpy(&identity_dhkey, identity_fp, NP_FINGERPRINT_BYTES);
+
+  np_spinlock_lock(&__keystore.lock);
+  bool in_allow_list =
+      _np_neuropil_bloom_check(__keystore._allowed_identities_filter,
+                               identity_dhkey);
+  bool in_denied_list =
+      _np_neuropil_bloom_check(__keystore._denied_identities_filter,
+                               identity_dhkey);
+  if (in_allow_list) {
+    np_map_reduce_t mr = {0};
+    mr.cmp             = __cmp_nptoken_by_fingerprint;
+    mr.map             = __map_nptoken_by_fingerprint;
+    mr.map_args.io     = (void *)identity_fp;
+    mr.reduce          = NULL;
+    mr.reduce_result   = np_tree_create();
+
+    np_skiplist_map(&__keystore._allowed_identities, &mr);
+    if (mr.reduce_result->size == 1) {
+      struct np_token *stored_token =
+          np_tree_find_dhkey(mr.reduce_result, identity_dhkey)->val.value.v;
+      np_skiplist_remove(&__keystore._allowed_identities, stored_token);
+      _np_neuropil_bloom_add(__keystore._denied_identities_filter,
+                             identity_dhkey);
+      np_identity_delete_token(context, __keystore._dirname, stored_token);
+    }
+    np_tree_free(mr.reduce_result);
+  }
+  np_spinlock_unlock(&__keystore.lock);
+
+  // extra save command to force writing of fingerprints
+  struct np_util_event_s empty = {0};
+  __np_keystore_save(context, empty);
+
+  // reload full identity list
+  return np_keystore_load_identities(context, keystore_id);
+}
+
+enum np_return np_keystore_mapreduce(np_context             *context,
+                                     const np_id             keystore_id,
+                                     struct np_map_reduce_s *mr_struct) {
+  assert(mr_struct != NULL);
+
+  bool cleanup_map_kvpairs   = false;
+  bool cleanup_map_result    = false;
+  bool cleanup_reduce_result = false;
+
+  if (mr_struct->cmp == NULL) mr_struct->cmp = __all_nptoken_by_fingerprint;
+  if (mr_struct->map == NULL) mr_struct->map = __map_nptoken_each;
+
+  if (mr_struct->map_args.kv_pairs == NULL) {
+    mr_struct->map_args.kv_pairs = np_tree_create();
+    cleanup_map_kvpairs          = true;
+  }
+  if (mr_struct->map_args.io == NULL) mr_struct->map_args.io = context;
+  np_tree_insert_str(
+      mr_struct->map_args.kv_pairs,
+      "keytore_id",
+      np_treeval_new_bin((void *)keystore_id, NP_FINGERPRINT_BYTES));
+
+  if (mr_struct->map_result == NULL) {
+    mr_struct->map_result = sll_init_part(void_ptr);
+    cleanup_map_result    = true;
+  }
+  if (mr_struct->reduce_result == NULL) {
+    mr_struct->reduce_result = np_tree_create();
+    cleanup_reduce_result    = true;
+  }
+  np_skiplist_map(&__keystore._allowed_identities, mr_struct);
+  np_skiplist_reduce(mr_struct);
+
+  if (cleanup_map_kvpairs) np_tree_free(mr_struct->map_args.kv_pairs);
+  if (cleanup_map_result) sll_free(void_ptr, mr_struct->map_result);
+  if (cleanup_reduce_result) np_tree_free(mr_struct->reduce_result);
+
+  return np_ok;
 }

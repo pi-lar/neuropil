@@ -7,6 +7,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <inttypes.h>
+#include <libgen.h>
 #include <limits.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -38,9 +39,11 @@ NP_SLL_GENERATE_PROTOTYPES(np_log_entry_ptr);
 NP_SLL_GENERATE_IMPLEMENTATION(np_log_entry_ptr);
 
 typedef struct np_log_s {
-  char original_filename[PATH_MAX + 1];
-  char filename[PATH_MAX + 1];
+  char log_path[PATH_MAX + 1];
+  char original_filename[256];
   char filename_ext[16];
+
+  char filename[PATH_MAX + 1];
 
   int fp;
 
@@ -271,20 +274,18 @@ void _np_log_rotation(np_state_t *context) {
 
   np_spinlock_lock(&np_module(log)->__log_lock);
   {
-    np_log_t *logger                     = np_module(log)->__logger;
-    char      old_filename[PATH_MAX + 1] = {0};
-
-    strncpy(old_filename, logger->filename, PATH_MAX);
-    int log_id = (logger->log_count++ % LOG_ROTATE_COUNT);
+    np_log_t *logger = np_module(log)->__logger;
 
     // Closing old file
     __np_log_close_file(logger);
 
     // create new filename
     if (logger->log_rotate) {
+      int log_id = (logger->log_count++ % LOG_ROTATE_COUNT);
       snprintf(logger->filename,
                PATH_MAX,
-               "%s_%02d%s",
+               "%s/%s_%02d%s",
+               logger->log_path,
                logger->original_filename,
                log_id,
                logger->filename_ext);
@@ -292,7 +293,8 @@ void _np_log_rotation(np_state_t *context) {
     } else {
       snprintf(logger->filename,
                PATH_MAX,
-               "%s%s",
+               "%s/%s%s",
+               logger->log_path,
                logger->original_filename,
                logger->filename_ext);
     }
@@ -376,26 +378,29 @@ void np_log_message(np_state_t   *context,
       int32_t millis = tval.tv_usec;
       localtime_r(&tval.tv_sec, &local_time);
 
-      char prefix[256] = {0};
-      size_t new_log_entry_length = strftime(prefix, 80, "%Y-%m-%d %H:%M:%S", &local_time);
+      char   prefix[256] = {0};
+      size_t new_log_entry_length =
+          strftime(prefix, 80, "%Y-%m-%d %H:%M:%S", &local_time);
 
       char uuid_buf[33] = {0};
       if (uuid != NULL) sodium_bin2hex(uuid_buf, 33, uuid, 16);
 
-      new_log_entry_length += snprintf(prefix + new_log_entry_length, 256 - new_log_entry_length,
-              ".%06d "  /*millisec*/
-              "%-15lu " /*thread id*/
-              //"%15.15s:%-5hd %-25.25s " /* file desc*/
-              "%-20.20s:%-5hd "              /* file desc */
-              "%32s "                        /* uuid */
-              "%8s ",                        /*Level*/
-              millis,                        // millisec
-              (unsigned long)pthread_self(), // thread id
-              // srcFile, lineno, funcName, // file desc
-              funcName, // file desc
-              lineno,
-              uuid_buf,
-              new_log_entry->level);
+      new_log_entry_length +=
+          snprintf(prefix + new_log_entry_length,
+                   256 - new_log_entry_length,
+                   ".%06d "  /*millisec*/
+                   "%-15lu " /*thread id*/
+                   //"%15.15s:%-5hd %-25.25s " /* file desc*/
+                   "%-20.20s:%-5hd "              /* file desc */
+                   "%32s "                        /* uuid */
+                   "%8s ",                        /*Level*/
+                   millis,                        // millisec
+                   (unsigned long)pthread_self(), // thread id
+                   // srcFile, lineno, funcName, // file desc
+                   funcName, // file desc
+                   lineno,
+                   uuid_buf,
+                   new_log_entry->level);
 
       char *buf;
       new_log_entry->string_length =
@@ -439,10 +444,10 @@ void np_log_message(np_state_t   *context,
 }
 
 void __np_log_write(np_state_t *context, np_log_entry_ptr entry) {
-  uint32_t bytes_witten = 0;
+  size_t bytes_witten = 0;
   bool     retry        = false;
   while (bytes_witten < entry->string_length) {
-    int current_bytes_witten = 0;
+      size_t current_bytes_witten = 0;
 
     if (context->settings->log_write_fn != NULL) {
       current_bytes_witten += entry->string_length;
@@ -553,8 +558,10 @@ bool _np_log_init(np_state_t *context, const char *filename, uint32_t level) {
     // detect regular filename with full path
     char new_filename[PATH_MAX + 1] = {0};
     snprintf(new_filename, suffix + 1 - filename, "%s", filename);
-    realpath(new_filename, logger->original_filename);
-    realpath(new_filename, logger->filename);
+    strncpy(logger->original_filename, basename(new_filename), 255);
+    strncpy(logger->filename, logger->original_filename, 255);
+    char *new_pathname = dirname(new_filename);
+    realpath(new_pathname, logger->log_path);
 
     sll_init(np_log_entry_ptr, logger->logentries_l);
 

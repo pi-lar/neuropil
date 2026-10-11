@@ -38,7 +38,7 @@ endif
 endif
 
 # adjust these settings to your location of libsodium and libcriterion
-INCLUDES=-I./framework -I./include -I./ext_tools/Criterion/include  -I/usr/include -I/usr/local/opt/llvm/include
+INCLUDES=-I./framework -I./include -I./ext_tools/Criterion/include -I./ext_tools -I./ext_tools/qcbor/inc  -I/usr/include -I/usr/local/opt/llvm/include -I/opt/homebrew/include
 
 SODIUM_LIBRARIES=-L/usr/local/lib -lsodium
 CRITERION_LIBRARIES=-L/usr/local/lib -lcriterion
@@ -55,11 +55,14 @@ SOURCES_LIB += src/np_node.c src/np_responsecontainer.c src/np_route.c src/util/
 SOURCES_LIB += src/np_threads.c src/np_time.c src/np_token_factory.c src/util/np_tree.c src/util/np_treeval.c src/np_util.c
 SOURCES_LIB += src/event/ev.c src/gpio/bcm2835.c  src/json/parson.c src/msgpack/cmp.c src/util/np_statemachine.c
 
-SOURCES_FWLIB = framework/prometheus/prometheus.c framework/http/np_http.c framework/sysinfo/np_sysinfo.c
+SOURCES_FWLIB = framework/prometheus/prometheus.c framework/http/np_http.c framework/sysinfo/np_sysinfo.c framework/bootstrap_node/np_bootstrap.c
 
 SOURCES_PRG  = examples/neuropil_hydra.c examples/neuropil_controller.c examples/neuropil_node.c examples/neuropil_sender.c examples/neuropil_cloud.c
 SOURCES_PRG += examples/neuropil_receiver.c examples/neuropil_demo_service.c
 SOURCES_PRG += examples/neuropil_pingpong.c examples/neuropil_raspberry.c
+SOURCES_PRG += examples/neuropil_bootstrapper.c
+SOURCES_PRG += examples/neuropil_identity.c
+SOURCES_PRG += examples/neuropil_keystore.c
 
 SOURCES_TST = test/test_suite.c test/test_fuzzing.c
 
@@ -75,7 +78,7 @@ all: library test prg
 
 library: build/test/lib/libneuropil.dylib
 test: library test_suite test_fuzzing
-prg: library neuropil_hydra neuropil_controller neuropil_node neuropil_cloud neuropil_sender neuropil_receiver neuropil_demo_service neuropil_pingpong neuropil_raspberry
+prg: library neuropil_hydra neuropil_controller neuropil_node neuropil_cloud neuropil_sender neuropil_receiver neuropil_demo_service neuropil_pingpong neuropil_raspberry neuropil_bootstrapper neuropil_identity neuropil_keystore
 
 neuropil_hydra: $(PROGRAMS)
 	$(CC) -g -Dx64 -target $(TARGET) $(LDFLAGS) $(SODIUM_LIBRARIES) $(CLANG_SANITIZER_LINK) $(NCURSES_LIBRARIES) -L./build/test/lib -lneuropil ./build/test/obj/$@.o -o ./build/test/bin/$@
@@ -107,6 +110,15 @@ neuropil_raspberry: $(PROGRAMS)
 neuropil_receiver: $(PROGRAMS)
 	$(CC) -g -Dx64 -target $(TARGET) $(LDFLAGS) $(SODIUM_LIBRARIES) $(CLANG_SANITIZER_LINK) $(NCURSES_LIBRARIES) -L./build/test/lib -lneuropil ./build/test/obj/$@.o -o ./build/test/bin/$@
 
+neuropil_bootstrapper: $(PROGRAMS)
+	$(CC) -g -Dx64 -target $(TARGET) $(LDFLAGS) $(SODIUM_LIBRARIES) $(CLANG_SANITIZER_LINK) $(NCURSES_LIBRARIES) -L./build/test/lib -lneuropil ./build/test/obj/$@.o -o ./build/test/bin/$@
+
+neuropil_identity: $(PROGRAMS)
+	$(CC) -g -Dx64 -target $(TARGET) $(LDFLAGS) $(SODIUM_LIBRARIES) $(CLANG_SANITIZER_LINK) $(NCURSES_LIBRARIES) -L./build/test/lib -lneuropil ./build/test/obj/$@.o -o ./build/test/bin/$@
+
+neuropil_keystore: $(PROGRAMS)
+	$(CC) -g -Dx64 -target $(TARGET) $(LDFLAGS) $(SODIUM_LIBRARIES) $(CLANG_SANITIZER_LINK) $(NCURSES_LIBRARIES) -L./build/test/lib -lneuropil ./build/test/obj/$@.o -o ./build/test/bin/$@
+
 test_suite: $(TESTS)
 	$(CC) -g -Dx64 -target $(TARGET) $(LDFLAGS) $(CRITERION_LIBRARIES) $(SODIUM_LIBRARIES) $(CLANG_SANITIZER_LINK) -L./build/test/lib -lneuropil ./build/test/obj/$@.o -o ./build/test/bin/$@
 
@@ -122,6 +134,12 @@ bindings/luajit/build/neuropil_ffi.lua:
 	./bindings/luajit/build.sh
 
 build/test/obj/%.o: framework/%.c
+	@mkdir -p $(@D)
+	@mkdir -p ./build/test/lib
+	@mkdir -p bin
+	$(CC) -Dx64 -target $(TARGET) $(CFLAGS) $(CLANG_SANITIZER_COMPILE) $(INCLUDES) $< -o $@
+
+build/test/obj/%.o: framework/%/%.c
 	@mkdir -p $(@D)
 	@mkdir -p ./build/test/lib
 	@mkdir -p bin

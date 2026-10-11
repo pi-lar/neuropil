@@ -34,7 +34,7 @@ bool _np_attributes_init(np_state_t *context) {
   np_module_malloc(attributes);
 
   for (int i = 0; i < NP_ATTR_MAX; i++) {
-    ret = np_ok ==
+    ret = np_data_ok ==
           np_init_datablock((np_datablock_t *)&_module->attribute_cache[i],
                             sizeof(np_attributes_t));
     if (!ret) break;
@@ -106,8 +106,8 @@ enum np_data_return np_set_mxp_attr_bin(np_context           *ac,
   return ret;
 }
 
-enum np_data_return np_get_msg_attr_bin(struct np_message    *msg,
-                                        char                  key[255],
+enum np_data_return np_get_msg_attr_bin(const struct np_message    *msg,
+                                        const char                  key[255],
                                         struct np_data_conf **out_data_config,
                                         unsigned char       **out_data) {
   assert(*out_data != NULL);
@@ -123,8 +123,8 @@ enum np_data_return np_get_msg_attr_bin(struct np_message    *msg,
   return ret;
 }
 
-enum np_data_return np_get_token_attr_bin(struct np_token      *ident,
-                                          char                  key[255],
+enum np_data_return np_get_token_attr_bin(const struct np_token      *ident,
+                                          const char                  key[255],
                                           struct np_data_conf **out_data_config,
                                           unsigned char       **out_data) {
   enum np_data_return ret;

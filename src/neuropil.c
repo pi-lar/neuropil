@@ -282,6 +282,8 @@ np_context *np_new_context(struct np_settings *settings_in) {
             strerror(errno));
   }
 
+  _np_shutdown_init(context);
+
   TSP_INITD(context->status, np_stopped);
   return ((np_context *)context);
 }
@@ -465,19 +467,8 @@ enum np_return np_use_token(np_context *ac, struct np_token token) {
   // the user told us to import the token, meaning it is
   // pre-authenticated pre-authorized by the user
   imported_token->state = AAA_AUTHENTICATED | AAA_AUTHORIZED;
-
-  np_dhkey_t search_key = {0};
-  if (imported_token->type == np_aaatoken_type_identity ||
-      imported_token->type == np_aaatoken_type_node)
-    search_key = np_aaatoken_get_fingerprint(imported_token, false);
-  else if (imported_token->type == np_aaatoken_type_message_intent)
-    np_str_id((np_id *)&search_key, imported_token->subject);
-  else if (imported_token->type == np_aaatoken_type_accounting) {
-    // TODO: noop as of now
-    np_str_id((np_id *)&search_key, imported_token->subject);
-  } else {
-    return np_invalid_argument;
-  }
+  imported_token->type  = np_aaatoken_type_identity;
+  np_dhkey_t search_key = np_aaatoken_get_fingerprint(imported_token, false);
 
   // here for the side effect: creating an entity in our internal table
   _np_keycache_find_or_create(context, search_key);
@@ -669,7 +660,7 @@ enum np_return np_send_to(np_context          *ac,
 
   np_attributes_t tmp_msg_attr;
 
-  if (np_ok == np_init_datablock(tmp_msg_attr, sizeof(tmp_msg_attr))) {
+  if (np_data_ok == np_init_datablock(tmp_msg_attr, sizeof(tmp_msg_attr))) {
     struct np_data_conf from_config = {.type      = NP_DATA_TYPE_BIN,
                                        .data_size = NP_FINGERPRINT_BYTES};
     strncpy(from_config.key, _NP_MSG_HEADER_FROM, 255);
@@ -686,7 +677,7 @@ enum np_return np_send_to(np_context          *ac,
         _np_get_attributes_cache(context, NP_ATTR_INTENT_AND_USER_MSG));
 
     size_t attributes_size;
-    if (np_ok == np_get_data_size(tmp_msg_attr, &attributes_size) &&
+    if (np_data_ok == np_get_data_size(tmp_msg_attr, &attributes_size) &&
         attributes_size > 0) {
       np_tree_insert_str(body,
                          NP_SERIALISATION_ATTRIBUTES,
@@ -977,7 +968,7 @@ enum np_return np_mx_properties_disable(np_context      *ac,
       .target_dhkey = subject_dhkey};
 
   if (_np_keycache_exists(context, in_dhkey, NULL)) {
-    np_msgproperty_conf_t *property =
+    np_msgproperty_run_t *property =
         _np_msgproperty_run_get(context, INBOUND, subject_dhkey);
     disable_event.user_data = property;
     _np_event_runtime_start_with_event(ac, subject_dhkey, disable_event);
@@ -1012,7 +1003,6 @@ enum np_return np_run(np_context *ac, double duration) {
   TSP_SCOPE(context->status) {
     if (context->status == np_stopped) {
 
-      _np_shutdown_init(context);
       np_threads_start_workers(context, context->settings->n_threads);
 
       log_info(LOG_MISC,

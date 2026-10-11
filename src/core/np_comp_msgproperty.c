@@ -1391,7 +1391,7 @@ void _np_msgproperty_upsert_token(np_util_statemachine_t         *statemachine,
       // update with attribute set on the property
       enum np_data_return r = np_could_not_read_object;
       r = np_merge_data(iter->val->attributes, property_run->attributes);
-      ASSERT(r == np_ok,
+      ASSERT(r == np_data_ok,
              "Could not merge property attributes into token. Error: "
              "%" PRIu32,
              r);
@@ -2405,10 +2405,10 @@ void __np_property_handle_intent(np_util_statemachine_t *statemachine,
                "authorizing intent for subject %s",
                property_conf->msg_subject);
       np_dhkey_t      authz_target = context->my_identity->dhkey;
-      np_util_event_t authz_event  = {.type =
-                                          (evt_token | evt_external | evt_authz),
-                                      .user_data    = intent_token,
-                                      .target_dhkey = event.target_dhkey};
+      np_util_event_t authz_event = {.type =
+                                         (evt_token | evt_external | evt_authz),
+                                     .user_data    = intent_token,
+                                     .target_dhkey = event.target_dhkey};
       _np_event_runtime_add_event(context,
                                   event.current_run,
                                   authz_target,

@@ -435,7 +435,7 @@ np_node_t *_np_node_from_token(np_handshake_token_t *token,
   if ((get_data_ret = np_get_data(token->attributes,
                                   NP_HS_PRIO,
                                   &conf,
-                                  &handshake_priority)) == np_ok) {
+                                  &handshake_priority)) == np_data_ok) {
     new_node->handshake_priority = handshake_priority.unsigned_integer;
 
   } else {
@@ -451,7 +451,7 @@ np_node_t *_np_node_from_token(np_handshake_token_t *token,
   if ((get_data_ret = np_get_data(token->attributes,
                                   NP_NW_MAX_MSGS_PER_SEC,
                                   &conf,
-                                  &max_messages_per_seconds)) == np_ok) {
+                                  &max_messages_per_seconds)) == np_data_ok) {
     new_node->max_messages_per_sec = max_messages_per_seconds.unsigned_integer;
   } else {
     log_msg(LOG_DEBUG | LOG_AAATOKEN,

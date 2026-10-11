@@ -54,9 +54,8 @@ bool __is_identity_aaatoken(np_util_statemachine_t *statemachine,
            FLAG_CMP(identity->type, np_aaatoken_type_handshake);
 
     ret &= identity->private_key_is_set ||
-           FLAG_CMP(identity->scope, np_aaatoken_scope_private) || FLAG_CMP(
-               identity->scope,
-               np_aaatoken_scope_private_available);
+           FLAG_CMP(identity->scope, np_aaatoken_scope_private) ||
+           FLAG_CMP(identity->scope, np_aaatoken_scope_private_available);
 
     ret &= _np_aaatoken_is_valid(context, identity, identity->type);
   }
@@ -219,7 +218,9 @@ void __np_set_identity(np_util_statemachine_t *statemachine,
     np_aaatoken_set_partner_fp(node_token, identity_dhkey);
   }
 
-  _np_aaatoken_update_attributes_signature(identity_token);
+  if (identity_token->private_key_is_set) {
+    _np_aaatoken_update_attributes_signature(identity_token);
+  }
   identity_token->state = AAA_VALID | AAA_AUTHENTICATED | AAA_AUTHORIZED;
   _np_statistics_update(context);
 #ifdef DEBUG

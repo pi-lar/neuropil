@@ -60,31 +60,40 @@ static enum np_return __write_encrypted(np_context          *context,
                                         size_t               buffer_size) {
 
   // check for existing files, for .npid file create a backup
-  struct stat info;
-  stat(filename, &info);
-  if (ENOENT == errno) {
+  struct stat info     = {0};
+  int8_t      stat_ret = stat(filename, &info);
+  if (0 == stat_ret) {
     // file already exists
-    if (strnlen(filename, 255) == strnlen(_np_hidden_filename, 6) &&
-        0 == strncmp(filename, _np_hidden_filename, 6)) {
-      char      backup_file_name[26];
-      struct tm t;
+    //    if (strnlen(filename, 255) == strnlen(_np_hidden_filename, 6) &&
+    //        0 == strncmp(filename, _np_hidden_filename, 6)) {
+    char      backup_file_name[256];
+    char      datetime_str[26];
+    struct tm t;
 
 #if !defined(_POSIX_C_SOURCE) || defined(_DARWIN_C_SOURCE)
-      localtime_r(&info.st_ctimespec.tv_sec, &t);
+    localtime_r(&info.st_ctimespec.tv_sec, &t);
 #elif defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__)
-      localtime_r(&info.st_ctime.tv_sec, &t);
+    localtime_r(&info.st_ctime.tv_sec, &t);
 #else
-      localtime_r(&info.st_ctim.tv_sec, &t);
+    localtime_r(&info.st_ctim.tv_sec, &t);
 #endif
 
-      strftime(backup_file_name, 26, ".npid.%FT%T", &t);
-      rename(filename, backup_file_name);
-      log_msg(LOG_WARNING,
-              NULL,
-              "found existing .npid file, created backup %s",
-              backup_file_name);
-    }
+    strftime(datetime_str, 26, "%FT%T", &t);
+    snprintf(backup_file_name, 256, "%s.%s", filename, datetime_str);
+    rename(filename, backup_file_name);
+    log_msg(LOG_WARNING,
+            NULL,
+            "found existing token or identity file, created backup %s",
+            backup_file_name);
+    // }
+  } else if (0 > stat_ret) {
+    log_msg(LOG_ERROR,
+            NULL,
+            "fetching stat for existing identity/token returned: (%s) // (%d)",
+            strerror(errno),
+            errno);
   }
+  // try writing the file
   size_t new_buffer_size = buffer_size + 2 * crypto_box_NONCEBYTES;
   char   file_buffer[new_buffer_size];
   int    fd = open(filename, O_CREAT | O_RDWR, S_IRUSR);
@@ -105,6 +114,7 @@ static enum np_return __write_encrypted(np_context          *context,
         strerror(errno),
         errno);
   }
+
   return np_invalid_operation;
 }
 
@@ -342,7 +352,7 @@ np_identity_load_token(np_context         *context,
                                       buffer_size,
                                       _nonce,
                                       passphrase)) {
-    log_msg(LOG_ERROR, NULL, "decryption of secret key failed");
+    log_msg(LOG_ERROR, NULL, "decryption of token data failed");
     return np_unknown_error;
   }
 
@@ -373,16 +383,14 @@ np_identity_load_token(np_context         *context,
 
 // stores an identity token from a file
 enum np_return
-np_identity_save_token(np_context         *context,
-                       const char         *directory,
-                       const unsigned char passphrase[NP_KEY_BYTES],
-                       struct np_token    *identity) {
+np_identity_save_token(np_context            *context,
+                       const char            *directory,
+                       const unsigned char    passphrase[NP_KEY_BYTES],
+                       const struct np_token *identity) {
   assert(identity != NULL);
   assert(context != NULL);
 
   if (np_ok != __check_passphrase(passphrase)) return np_invalid_argument;
-
-  enum np_return ret = np_unknown_error;
 
   // create the filename
   char filename[_filename_length];
@@ -399,8 +407,9 @@ np_identity_save_token(np_context         *context,
   // serialize token on top
   if (false == np_serializer_write_nptoken(identity,
                                            crypted_buffer,
-                                           &crypted_buffer_size))
+                                           &crypted_buffer_size)) {
     return np_unknown_error;
+  }
 
   if (0 != crypto_secretbox_easy(crypted_buffer,
                                  crypted_buffer,
@@ -427,6 +436,50 @@ np_identity_save_token(np_context         *context,
            NULL,
            "stored new secret token (ed25519) in file, exiting");
 
+  chdir(cwd);
+  return np_ok;
+}
+
+enum np_return np_identity_delete_token(np_context      *context,
+                                        const char      *directory,
+                                        struct np_token *identity) {
+  assert(identity != NULL);
+  assert(context != NULL);
+
+  // switch to working directory
+  char cwd[PATH_MAX];
+  getcwd(cwd, sizeof(cwd));
+  chdir(directory);
+
+  // create the filename
+  char filename[_filename_length];
+  __create_token_filename(context, identity, (char **)&filename);
+
+  // check for existing files, for .npid file deny deletion
+  struct stat info;
+  stat(filename, &info);
+  if (ENOENT == errno) {
+    // do not delete .npid files
+    if (strnlen(filename, 255) == strnlen(_np_hidden_filename, 6) &&
+        0 == strncmp(filename, _np_hidden_filename, 6)) {
+      log_msg(LOG_INFO,
+              NULL,
+              "found existing .npid file that will not be deleted");
+      return np_invalid_argument;
+    }
+    if (S_ISREG(info.st_mode) || S_ISLNK(info.st_mode)) {
+      // if the file exists (or is a link), then unlink it
+      if (-1 == unlink(filename)) {
+        log_msg(LOG_INFO,
+                NULL,
+                "could not delete file %s in directory %s --> check for manual "
+                "removal",
+                filename,
+                directory);
+      }
+    }
+  }
+  // switch back to initial directory
   chdir(cwd);
   return np_ok;
 }

@@ -38,7 +38,6 @@ add_library(neuropil SHARED
     ${CMAKE_CURRENT_SOURCE_DIR}/src/dtime.c
     ${CMAKE_CURRENT_SOURCE_DIR}/src/np_aaatoken.c
     ${CMAKE_CURRENT_SOURCE_DIR}/src/np_axon.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/np_bootstrap.c
     ${CMAKE_CURRENT_SOURCE_DIR}/src/np_crypto.c
     ${CMAKE_CURRENT_SOURCE_DIR}/src/np_dendrit.c
     ${CMAKE_CURRENT_SOURCE_DIR}/src/np_dhkey.c
@@ -90,6 +89,7 @@ add_library(neuropil SHARED
     ${CMAKE_CURRENT_SOURCE_DIR}/framework/search/np_search.c
     ${CMAKE_CURRENT_SOURCE_DIR}/framework/sysinfo/np_sysinfo.c
     ${CMAKE_CURRENT_SOURCE_DIR}/framework/tuntap/np_tuntap.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/framework/bootstrap_node/np_bootstrap.c
     ${CMAKE_CURRENT_SOURCE_DIR}/ext_tools/event/ev.c
     ${CMAKE_CURRENT_SOURCE_DIR}/ext_tools/gpio/bcm2835.c
     ${CMAKE_CURRENT_SOURCE_DIR}/ext_tools/msgpack/cmp.c
@@ -115,6 +115,9 @@ add_executable(neuropil_search_nlnet_2 examples/neuropil_search_nlnet_2.c)
 add_executable(neuropil_sender examples/neuropil_sender.c)
 add_executable(neuropil_vpn examples/neuropil_vpn.c)
 add_executable(neuropil_test examples/neuropil_test.c)
+add_executable(neuropil_bootstrapper examples/neuropil_bootstrapper.c)
+add_executable(neuropil_identity examples/neuropil_identity.c)
+add_executable(neuropil_keystore examples/neuropil_keystore.c)
 
 target_link_libraries(neuropil sodium pthread m)
 
@@ -127,6 +130,9 @@ target_link_libraries(neuropil_search_nlnet_2 neuropil sodium ncurses yajl)
 target_link_libraries(neuropil_controller neuropil sodium)
 target_link_libraries(neuropil_identity neuropil sodium)
 target_link_libraries(neuropil_receiver neuropil sodium)
+target_link_libraries(neuropil_bootstrapper neuropil sodium)
+target_link_libraries(neuropil_identity neuropil sodium)
+target_link_libraries(neuropil_keystore neuropil sodium)
 target_link_libraries(neuropil_search_node neuropil sodium)
 target_link_libraries(neuropil_sender neuropil sodium)
 target_link_libraries(neuropil_vpn neuropil sodium)

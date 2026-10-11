@@ -3,295 +3,372 @@
 // SPDX-License-Identifier: OSL-3.0
 //
 
-// Example: loading and saving identies and key material
+/**
+ * Neuropil Identity Management CLI
+ *
+ * The neuropil-identity command-line-interface equips the user with a set of
+ * function to create, load and manage his digital identities (np_token). In
+ * addition, the user can sign other identities and switch between different
+ * working directories. The identities are stored encrypted on the disk to
+ * prevent unauthorized access to their attributes and to minimize the
+ * associated privacy risks of collusion. The CLI is rather a simple and
+ * straightforward implementation of the identity management functions, and it
+ * is interface for managing digital identities in the Neuropil network.
+ */
 
 #include <assert.h>
+#include <fcntl.h>
+#include <stdarg.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "neuropil.h"
+#include "neuropil_cli_helper.c"
 
 #include "identity/np_identity.h"
 #include "identity/np_keystore.h"
 
 #include "np_legacy.h"
 
-/**
-   let's create one keystore, for authorizations and for authentication token
+#define MAX_INPUT_LENGTH 256
 
-   .. code-block:: c
+// global variables to hold some info
+static bool            _private_key_available = false;
+static struct np_token _local_identity        = {0};
 
-   \code
-*/
-static np_id authnz_keystore_id = {0};
-/**
-   \endcode
-*/
+void _print_menu() {
+  _np_print_formatted(PRINT_INFO, HEADER, "Neuropil Identity Management");
+  _np_print_formatted(PRINT_INFO,
+                      TEXT_BR,
+                      "Directory: %s",
+                      _current_working_directory);
+  _np_print_formatted(PRINT_INFO,
+                      MENUOPTION,
+                      "1. Load Secret Key and Digital Token");
+  _np_print_formatted(PRINT_INFO,
+                      MENUOPTION,
+                      "2. Create Secret Key and Digital Token");
+  _np_print_formatted(PRINT_INFO, MENUOPTION, "3. Sign Digital Token");
+  _np_print_formatted(PRINT_INFO,
+                      MENUOPTION,
+                      "4. Export Digital Token to different directory");
+  _np_print_formatted(PRINT_INFO, MENUOPTION, "5. Switch Directory");
+  _np_print_formatted(PRINT_INFO, MENUOPTION, "6. Exit");
+}
 
-bool authenticate(np_context *, struct np_token *);
+enum np_return _handle_sign_identity(np_context *context) {
 
-bool authorize(np_context *, struct np_token *);
+  if (!_private_key_available) {
+    _np_print_formatted(
+        PRINT_ERROR,
+        TEXT_BR,
+        "Currently no private key available to sign other identities");
+    return np_invalid_argument;
+  }
 
-bool receive(np_context *, struct np_message *);
+  _np_print_formatted(PRINT_INFO, HEADER, "Sign Digital Token");
+
+  _np_print_formatted(PRINT_INFO, INPUT, "Enter directory to load token from");
+  char fp_directory[PATH_MAX];
+  if (np_ok != _np_get_working_directory(context, fp_directory)) {
+    return np_invalid_argument;
+  };
+
+  _np_print_formatted(PRINT_INFO,
+                      INPUT,
+                      "Enter token fingerprint (hex format) to sign");
+  char fp_input[NP_FINGERPRINT_BYTES * 2 + 1];
+  fgets(fp_input, sizeof(fp_input), stdin);
+
+  if (np_ok != _np_check_fingerprint_format(fp_input)) {
+    return np_invalid_argument;
+  }
+  // Convert hex string to np_id
+  struct np_token identity_to_sign;
+  np_id           check_identity_fp = {0};
+  np_str_id(&check_identity_fp, fp_input);
+
+  // Get passphrase for identity to load
+  np_id passphrase = {0};
+  _get_passphrase_input(&passphrase);
+
+  // Load the identity
+  if (np_ok != np_identity_load_token(context,
+                                      fp_directory,
+                                      check_identity_fp,
+                                      passphrase,
+                                      &identity_to_sign)) {
+    _np_print_formatted(PRINT_ERROR, TEXT, "Error loading identity token");
+    return np_operation_failed;
+  }
+
+  if (np_ok != np_sign_identity(context, &identity_to_sign, false)) {
+    _np_print_formatted(PRINT_ERROR, TEXT, "Additional token signature failed");
+    return np_operation_failed;
+  }
+
+  // Save the identity
+  if (np_ok != np_identity_save_token(context,
+                                      fp_directory,
+                                      passphrase,
+                                      &identity_to_sign)) {
+    _np_print_formatted(PRINT_ERROR,
+                        TEXT,
+                        "Error saving signed identity token");
+    return np_operation_failed;
+  }
+
+  return np_ok;
+}
+
+enum np_return _handle_load_identity(np_context *context) {
+  _np_print_formatted(PRINT_INFO, HEADER, "Load Secret Key and Digital Token");
+
+  // Get passphrase for encryption
+  np_id passphrase = {0};
+  _get_passphrase_input(&passphrase);
+
+  _local_identity   = np_new_identity(context, 0.0, NULL);
+  np_id identity_fp = {0};
+
+  // Save the secret key with the correct identifier
+  if (np_ok != np_identity_load_secretkey(context,
+                                          _current_working_directory,
+                                          &identity_fp,
+                                          passphrase,
+                                          &_local_identity)) {
+    _np_print_formatted(PRINT_ERROR, TEXT, "Error loading secret key!");
+    return np_invalid_argument;
+  }
+
+  // Save the identity token
+  if (np_ok != np_identity_load_token(context,
+                                      _current_working_directory,
+                                      identity_fp,
+                                      passphrase,
+                                      &_local_identity)) {
+    _np_print_formatted(PRINT_ERROR, TEXT, "Error loading identity token!");
+    return np_invalid_argument;
+  }
+
+  _np_print_formatted(PRINT_SUCCESS,
+                      TEXT,
+                      "Secret key and token loaded successfully!");
+  char fp_str[65] = {0};
+  np_id_str(fp_str, identity_fp);
+  _np_print_formatted(PRINT_INFO, TEXT, "Token fingerprint is %s", fp_str);
+
+  if (np_ok != np_use_identity(context, _local_identity)) {
+    _np_print_formatted(PRINT_ERROR,
+                        TEXT,
+                        "Cannot use digital identity in current context");
+    return np_invalid_operation;
+  }
+  _private_key_available = true;
+
+  return np_ok;
+}
+
+enum np_return _get_token_details_from_cli(np_context      *context,
+                                           struct np_token *token) {
+  char   input[MAX_INPUT_LENGTH];
+  size_t input_size = 0;
+
+  _np_print_formatted(PRINT_INFO, HEADER, "Please enter your token details");
+
+  _np_print_formatted(PRINT_INFO, INPUT, "Subject (email, username, etc.)");
+  fgets(input, sizeof(token->subject), stdin);
+  input_size        = strcspn(input, "\n");
+  input[input_size] = 0; // Remove newline
+  if (input_size == 0) return np_invalid_argument;
+
+  strncpy(token->subject, input, input_size);
+  token->subject[input_size] = '\0';
+  memset(input, 0, MAX_INPUT_LENGTH);
+
+  _np_print_formatted(PRINT_INFO, INPUT, "Realm (own group/organization)");
+  fgets(input, sizeof(input), stdin);
+  input_size        = strcspn(input, "\n");
+  input[input_size] = 0; // Remove newline
+  if (input_size > 0) {
+    np_get_id(&token->realm, input, input_size);
+    memset(input, 0, MAX_INPUT_LENGTH);
+  }
+
+  _np_print_formatted(PRINT_INFO, INPUT, "Audience (peer group/organization)");
+  fgets(input, sizeof(input), stdin);
+  input_size        = strcspn(input, "\n");
+  input[input_size] = 0; // Remove newline
+  if (input_size > 0) {
+    np_get_id(&token->audience, input, input_size);
+    memset(input, 0, MAX_INPUT_LENGTH);
+  }
+
+  _np_print_formatted(PRINT_INFO,
+                      INPUT,
+                      "Expiry time in days (default 7 days)");
+  fgets(input, 5, stdin);
+  int days = atoi(input);
+  if (days <= 0) days = 7;
+  token->expires_at = np_time_now() + (86400 * days);
+
+  _np_print_formatted(PRINT_INFO,
+                      INPUT,
+                      "Not valid before in days (default 0)");
+  fgets(input, 4, stdin);
+  days = atoi(input);
+  if (days < 0) days = 0;
+  token->not_before = np_time_now() + (86400 * days);
+
+  return np_ok;
+}
+
+void _handle_create_identity(np_context *context) {
+
+  _np_print_formatted(PRINT_INFO,
+                      HEADER,
+                      "Create Secret Key and Digital Token");
+
+  // Get passphrase for encryption
+  np_id passphrase = {0};
+  if (np_ok != _get_passphrase_input(&passphrase)) {
+    return;
+  }
+
+  // Create a new identity token
+  _local_identity = np_new_identity(context, np_time_now() + 86400, NULL);
+
+  // Get token details from CLI
+  if (np_ok != _get_token_details_from_cli(context, &_local_identity)) {
+    _np_print_formatted(PRINT_ERROR, TEXT, "Invalid data entered");
+    return;
+  }
+
+  // use the identity in the current context
+  if (np_ok != np_use_identity(context, _local_identity)) {
+    _np_print_formatted(PRINT_ERROR, TEXT, "Cannot use new identity!");
+    return;
+  }
+  _private_key_available = true;
+
+  // Make sure the signature and fingerprint are up-to-date
+  if (np_ok != np_sign_identity(context, &_local_identity, true)) {
+    _np_print_formatted(PRINT_ERROR, TEXT, "Update of self-signature failed");
+    return;
+  }
+
+  np_id identity_fp = {0};
+  np_token_fingerprint(context, _local_identity, false, &identity_fp);
+
+  _np_print_formatted(PRINT_INFO, HEADER, "Token details");
+  _np_print_token_info(context, &_local_identity);
+
+  // Save the secret key with the correct identifier
+  if (np_ok != np_identity_save_secretkey(context,
+                                          _current_working_directory,
+                                          passphrase,
+                                          &_local_identity)) {
+    _np_print_formatted(PRINT_ERROR, TEXT, "Error saving digital token!");
+    return;
+  }
+
+  // Save the identity token
+  if (np_ok != np_identity_save_token(context,
+                                      _current_working_directory,
+                                      passphrase,
+                                      &_local_identity)) {
+    _np_print_formatted(PRINT_ERROR, TEXT, "Error saving identity token!");
+    return;
+  }
+
+  _np_print_formatted(PRINT_SUCCESS,
+                      TEXT,
+                      "Secret key and token created and saved successfully!");
+  char fp_str[65] = {0};
+  np_id_str(fp_str, identity_fp);
+  _np_print_formatted(PRINT_INFO, TEXT, "Token fingerprint: %s", fp_str);
+}
+
+void _handle_export_identity(np_context *context) {
+
+  _np_print_formatted(PRINT_INFO, HEADER, "Exporting Digital Token");
+
+  // Get passphrase for encryption
+  np_id passphrase = {0};
+  if (np_ok != _get_passphrase_input(&passphrase)) {
+    return;
+  }
+  char export_directory[PATH_MAX];
+  if (np_ok != _np_get_working_directory(context, export_directory)) {
+    return;
+  };
+
+  // Save the identity token
+  if (np_ok != np_identity_save_token(context,
+                                      export_directory,
+                                      passphrase,
+                                      &_local_identity)) {
+    _np_print_formatted(PRINT_ERROR, TEXT, "Error saving identity token!");
+    return;
+  }
+
+  _np_print_formatted(PRINT_SUCCESS,
+                      TEXT,
+                      "Secret key and token created and saved successfully!");
+}
 
 int main(void) {
+
+  // get current working directory
+  getcwd(_current_working_directory, sizeof(_current_working_directory));
+
+  // setup default context
   struct np_settings cfg;
   np_default_settings(&cfg);
   cfg.log_level = LOG_INFO | LOG_ERROR | LOG_WARNING | LOG_DEBUG | LOG_MISC;
   strncpy(cfg.log_file, "neuropil_identity.log", 255);
-
   np_context *context = np_new_context(&cfg);
 
-  struct np_token my_identity =
-      np_new_identity(context, np_time_now() + 86400, NULL);
-  /**
-     create the hash value for a very looong password
-     a better way: use KDF functions or shared secrets as passphrases to encrypt
-     keys and token !
+  int choice;
+  do {
+    _print_menu();
+    _np_print_formatted(PRINT_INFO, INPUT, "Enter your choice (1-5)");
+    char input[3];
+    fgets(input, sizeof(input), stdin);
+    choice = atoi(input);
 
-     .. code-block:: c
+    switch (choice) {
+    case 1:
+      _handle_load_identity(context);
+      break;
+    case 2:
+      _handle_create_identity(context);
+      break;
+    case 3:
+      _handle_sign_identity(context);
+      break;
+    case 4:
+      _handle_export_identity(context);
+      break;
+    case 5:
+      _np_switch_current_working_directory(context);
+      break;
+    // case x:
+    //   _handle_attribute_creation(context);
+    //   break;
+    case 6:
+      _np_print_formatted(PRINT_INFO, TEXT_BR, "Exiting program");
+      break;
+    default:
+      _np_print_formatted(PRINT_WARNING, TEXT_BR, "Invalid choice ....");
+      break;
+    }
+  } while (choice < 6 && choice > 0);
 
-     \code
-  */
-  np_id       passphrase_id = {0};
-  const char *passphrase    = "ellenlangepassphrase";
-  np_get_id(&passphrase_id, passphrase, strnlen(passphrase, 32));
-  /**
-     \endcode
-  */
-
-  /**
-     create a secret key file in the current directory, filename is ".npid"
-
-     ..code-block::c
-
-     \code
-  */
-  np_identity_create_secretkey(context, "./", passphrase_id);
-  /**
-     \endcode
-  */
-
-  /**
-     load the secret key from the file into our identity
-
-     ..code-block::c
-
-     \code
-  */
-  np_id my_id = {0};
-  np_identity_load_secretkey(context,
-                             "./",
-                             &my_id,
-                             passphrase_id,
-                             &my_identity);
-  /**
-      \endcode
-  */
-
-  /**
-     Next modify your identity as desired
-
-     ..code-block::c
-
-     \code
-  */
-  // e.g. push in a mail address
-  memset(my_identity.subject, 0, 255);
-  strncpy(my_identity.subject, "me@example.com", 15);
-  // e.g. set a realm (any kind of grouping you would like to use)
-  np_get_id(&my_identity.realm, "example.com", 11);
-  // e.g. set expiry time to a higher value
-  my_identity.expires_at = np_time_now() + 86400 * 2;
-  // e.g. set the first-usage time to one hour in the future
-  my_identity.not_before = np_time_now() + 3600;
-  /**
-     \endcode
-  */
-
-  /**
-     make sure that the signature and thus the fingerprint is up-to-date
-
-     ..code-block::c
-
-     \code
-  */
-  np_id identity_fp = {0};
-  np_sign_identity(context, &my_identity, true);
-  np_token_fingerprint(context, my_identity, false, &identity_fp);
-  /**
-     \endcode
-  */
-
-  /**
-     store the secret key again with the correct identifier, our fingerprint
-
-    ..code-block::c
-
-    \code
-  */
-  np_identity_save_secretkey(context, "./", passphrase_id, &my_identity);
-  /**
-     \endcode
-  */
-
-  /**
-     save our identity to a file in a specific directory, filename is
-     generated based on the fingerprint of teh token
-
-     ..code-block::c
-
-     \code
-  */
-  np_identity_save_token(context, "./", passphrase_id, &my_identity);
-  /**
-     \endcode
-  */
-
-  /**
-     from now on we can load the secret key and we know which token file is ours
-
-     ..code-block::c
-
-     \code
-  */
-  np_id check_identity_fp = {0};
-  np_identity_load_secretkey(context,
-                             "./",
-                             &check_identity_fp,
-                             passphrase_id,
-                             &my_identity);
-  /**
-     \endcode
-  */
-
-  /**
-  re-create the token filename, unless you know the filename that you would
-  like to load create the filename
-
-  ..code-block::c
-
-     \code
-  */
-  char filename[79];
-  char identity_fp_str[65] = {0};
-  np_id_str(identity_fp_str, check_identity_fp);
-  snprintf(filename, 75, "np:npt:%s", identity_fp_str);
-  /**
-     \endcode
-  */
-
-  /**
-     load the identity token from the file into the context
-
-     ..code-block::c
-
-     \code
-  */
-  np_identity_load_token(context,
-                         "./",
-                         check_identity_fp,
-                         passphrase_id,
-                         &my_identity);
-  /**
-     \endcode
-  */
-
-  /**
-     \endcode
-  */
-
-  /**
-     and now continue with the usual things to send / receive data
-
-     The simple receiver example looks very much like the sender we just ...
-
-     ..code-block::c
-
-     \code
-  */
-  assert(np_ok == np_listen(context, "udp4", "localhost", 3456));
-
-  /**
-   We need to give the keystore m a unique identifier, so we only use hash
-   value of a random string. With this initializer we init the keystore and
-   protect it with the same passphrase.
-   afterwards, we can load all identities stored in the keystore, so that they
-   are available in memory
-   make sure to handle the return code of np_keystore_load_identites, it will
-   return np_invalid_operation on an empty file.
-
-   .. code-block:: c
-
-   \code
-*/
-  np_get_id(&authnz_keystore_id, "np:authnz:keystore", 18);
-  assert(np_ok ==
-         np_keystore_init(context, authnz_keystore_id, "./", passphrase_id));
-  np_keystore_load_identities(context, authnz_keystore_id);
-
-  assert(np_ok == np_set_authenticate_cb(context, authenticate));
-  assert(np_ok == np_set_authorize_cb(context, authorize));
-  assert(np_ok == np_run(context, 0.0));
-  assert(np_ok == np_join(context, "*:udp4:localhost:2345"));
-
-  np_subject subject_id = {0};
-  assert(np_ok == np_generate_subject(&subject_id, "mysubject", 9));
-  /**
-     \endcode
-  */
-
-  assert(np_ok == np_add_receive_cb(context, subject_id, receive));
-  enum np_return status;
-  do
-    status = np_run(context, 5.0);
-  while (np_ok == status);
-
-  return status;
-}
-
-bool authenticate(np_context *ac, struct np_token *id) {
-  /**
-     The authentication callback uses a token and stores it in it's keystore
-
-     .. code-block:: c
-
-     \code
-  */
-  if (np_ok == np_keystore_check_identity(ac, authnz_keystore_id, id)) {
-    return true;
-  } else {
-    np_keystore_store_identity(ac, authnz_keystore_id, id);
-  }
-
-  /**
-     \endcode
-  */
-  return false;
-}
-
-bool authorize(np_context *ac, struct np_token *id) {
-  /**
-     The authorize callback uses a token and stores it in it's keystore
-
-     .. code-block:: c
-
-     \code
-  */
-  if (np_ok == np_keystore_check_identity(ac, authnz_keystore_id, id)) {
-    return true;
-  } else {
-    np_keystore_store_identity(ac, authnz_keystore_id, id);
-  }
-  return false;
-  /**
-     \endcode
-  */
-}
-
-bool receive(np_context *ac, struct np_message *message) {
-  printf("Received: %.*s\n", (int)message->data_length, message->data);
-  return true;
+  np_destroy(context, true);
+  return 0;
 }

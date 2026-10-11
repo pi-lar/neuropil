@@ -60,10 +60,14 @@ np_identity_load_token(np_context         *context,
 // the identity. The secret key is not part of the saved structure and needs to
 // be stored separatly (see np_identity_save_secretkey as well).
 enum np_return
-np_identity_save_token(np_context         *context,
-                       const char         *directory,
-                       const unsigned char passphrase[NP_KEY_BYTES],
-                       struct np_token    *identity);
+np_identity_save_token(np_context            *context,
+                       const char            *directory,
+                       const unsigned char    passphrase[NP_KEY_BYTES],
+                       const struct np_token *identity);
+
+enum np_return np_identity_delete_token(np_context      *context,
+                                        const char      *_directory,
+                                        struct np_token *identity);
 
 #ifdef __cplusplus
 }

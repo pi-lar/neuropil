@@ -34,11 +34,15 @@ bool receive_echo_message(np_context *context, struct np_message *message) {
   char uuid_hex[2 * NP_UUID_BYTES + 1];
   sodium_bin2hex(uuid_hex, 2 * NP_UUID_BYTES + 1, message->uuid, NP_UUID_BYTES);
   np_example_print(context, stdout, "Echoing msg %s", uuid_hex);
+
+  np_subject echo_subject = {0};
+  np_generate_subject(&echo_subject, "echo", 5);
+
   np_send_to(context,
-             "echo",
+             echo_subject,
              message->data,
              message->data_length,
-             message->from);
+             &message->from);
   return true;
 }
 
@@ -92,11 +96,15 @@ int main(int argc, char **argv) {
     exit(EXIT_FAILURE);
   }
 
-  np_add_receive_cb(context, "echo", receive_echo_message);
-  struct np_mx_properties echo_props = np_get_mx_properties(context, "echo");
-  echo_props.ackmode                 = NP_MX_ACK_NONE;
-  echo_props.message_ttl             = 20.0;
-  np_set_mx_properties(context, "echo", echo_props);
+  np_subject echo_subject = {0};
+  np_generate_subject(&echo_subject, "echo", 5);
+
+  struct np_mx_properties echo_props =
+      np_get_mx_properties(context, echo_subject);
+  echo_props.ackmode     = NP_MX_ACK_NONE;
+  echo_props.message_ttl = 20.0;
+  np_set_mx_properties(context, echo_subject, echo_props);
+  np_add_receive_cb(context, echo_subject, receive_echo_message);
 
   if (np_ok != np_run(context, 0)) {
     np_example_print(context, stderr, "ERROR: Node could not start");
