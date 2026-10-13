@@ -1,26 +1,50 @@
+# SPDX-FileCopyrightText: 2016-2026 by pi-lar GmbH
+# SPDX-License-Identifier: MIT
 {
-  source ? ../../ext_tools/qcbor,
-  stdenv,
   lib,
+  stdenv,
+  fetchFromGitHub,
+  cmake,
+  nix-update-script,
+
+  disableFeatures ? false,
 }:
-stdenv.mkDerivation {
+
+stdenv.mkDerivation (finalAttrs: {
   pname = "qcbor";
-  version = "bundled";
-  src = source;
+  version = "1.6.1";
+  __structuredAttrs = true;
+  strictDeps = true;
 
-  nativeBuildInputs = [];
+  src = fetchFromGitHub {
+    owner = "laurencelundblade";
+    repo = "QCBOR";
+    tag = "v${finalAttrs.version}";
+    hash = "sha256-tpCW0YjTipdpYwgFVVV0pSb4OH3QoJSbhbb48/WhTFw=";
+  };
 
-  CMD_LINE = lib.concatStringsSep " " [
-    "-DQCBOR_DISABLE_ENCODE_USAGE_GUARDS"
-    "-DQCBOR_DISABLE_INDEFINITE_LENGTH_STRINGS"
-    "-DQCBOR_DISABLE_INDEFINITE_LENGTH_ARRAYS"
-    "-DQCBOR_DISABLE_PREFERRED_FLOAT"
+  nativeBuildInputs = [
+    cmake
   ];
 
-  installPhase = ''
-    mkdir "$out"
+  cmakeFlags = [
+    # https://github.com/laurencelundblade/QCBOR#disabling-features
+    (lib.cmakeBool "QCBOR_DISABLE_ENCODE_USAGE_GUARDS" disableFeatures)
+    (lib.cmakeBool "QCBOR_DISABLE_INDEFINITE_LENGTH_STRINGS" disableFeatures)
+    (lib.cmakeBool "QCBOR_DISABLE_INDEFINITE_LENGTH_ARRAYS" disableFeatures)
+    (lib.cmakeBool "QCBOR_DISABLE_PREFERRED_FLOAT" disableFeatures)
+    (lib.cmakeFeature "BUILD_QCBOR_TEST" (if finalAttrs.doCheck then "APP" else "OFF"))
+  ];
 
-    PREFIX="$out" make install
-    PREFIX="$out" make install_so
-  '';
-}
+  doCheck = true;
+
+  passthru.updateScript = nix-update-script { };
+
+  meta = {
+    description = "CBOR encoder/decoder";
+    homepage = "https://github.com/laurencelundblade/QCBOR";
+    changelog = "https://github.com/laurencelundblade/QCBOR/releases/tag/${finalAttrs.src.tag}";
+    license = lib.licenses.bsd3;
+    platforms = lib.platforms.all;
+  };
+})

@@ -1,7 +1,11 @@
 # SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
-# SPDX-License-Identifier: OSL-3.0
-(import (fetchTarball
-  "https://github.com/edolstra/flake-compat/archive/master.tar.gz") {
-  src = builtins.fetchGit ./.;
-})
-.shellNix
+# SPDX-License-Identifier: MIT
+
+# IMPORTANT: make sure to initialize git submodules before
+# using this shell:
+#
+# $ git submodule update --init --recursive --force
+{
+  default ? import ./. { },
+}:
+default.devShell

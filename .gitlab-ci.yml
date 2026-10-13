@@ -195,7 +195,7 @@ smoke_tests:
 nixos_tests:
   stage: qa
   script:
-      - nix-env -iA nixpkgs.git && nix-shell --command exit
+      - nix-shell --command exit
   allow_failure: true
   image: nixos/nix
   needs: []

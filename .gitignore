@@ -58,3 +58,6 @@ _deps
 ### Project specifics ###
 .gitlab-ci-build.yml
 .gitlab-ci-deployment.yml
+
+### Nix ###
+result*

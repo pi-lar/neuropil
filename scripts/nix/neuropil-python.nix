@@ -1,19 +1,40 @@
 # SPDX-FileCopyrightText: 2016-2022 by pi-lar GmbH
-# SPDX-License-Identifier: OSL-3.0
+# SPDX-License-Identifier: MIT
 {
-  source ? ../../bindings/python_cffi,
-  python3Packages,
   lib,
+  buildPythonPackage,
+
+  # run-time
   clang,
   libsodium,
   neuropil,
+
+  # build-system
+  setuptools,
+
+  # dependencies
+  cffi,
 }:
-python3Packages.buildPythonPackage rec {
+buildPythonPackage (finalAttrs: {
   pname = "neuropil-python";
   version = neuropil.version;
-  src = lib.cleanSource source;
-  # patches = [ ./patches/neuropil_build.py.patch ];
-  buildInputs = [clang libsodium neuropil];
-  propagatedBuildInputs = [python3Packages.cffi];
-  inherit neuropil;
-}
+  pyproject = true;
+  dontCheckPythonMetadata = true; # requires pname and version to match setup.py
+
+  src = neuropil.src;
+  sourceRoot = "${finalAttrs.src.name}/bindings/python_cffi";
+
+  buildInputs = [
+    clang
+    libsodium
+    neuropil
+  ];
+
+  build-system = [
+    setuptools
+  ];
+
+  dependencies = [
+    cffi
+  ];
+})

@@ -71,7 +71,7 @@ Neuropil is available for the [nix ecosystem](https://nixos.org/) which provides
 This project comes as a nix flake but comes with wrappers for nix `< 3.x`.
 
 It provides the following packages:
-- libneuropil
+- neuropil
 - integration.luajit
 - integration.python
 - shell
