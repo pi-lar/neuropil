@@ -1,0 +1,18 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"extends": ["config:recommended", ":rebaseStalePrs"],
+	"branchPrefix": "renovate-",
+	"branchNameStrict": true,
+	"prConcurrentLimit": 2,
+	"baseBranches": ["test"],
+	"schedule": ["* 0-4,18-23 * * mon-fri", "* * * * sat-sun"],
+	"commitMessagePrefix": "[security]",
+	"packageRules": [
+      {
+        "description": "Automatically merge minor and patch-level updates",
+        "matchUpdateTypes": ["minor", "patch", "digest"],
+        "automerge": true,
+        "automergeType": "branch"
+      }
+    ]
+}
