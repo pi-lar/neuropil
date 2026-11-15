@@ -9,11 +9,12 @@
 // https://john-millikin.com/creating-tun-tap-interfaces-in-linux#steps-1-2-allocating-a-tuntap-interface
 // SPDX-License-Identifier: 0BSD
 
+#include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
-#include <linux/if.h>
 #include <linux/if_tun.h>
 #include <linux/rtnetlink.h>
+#include <net/if.h>
 #include <netinet/ip.h>
 #include <string.h>
 #include <sys/ioctl.h>

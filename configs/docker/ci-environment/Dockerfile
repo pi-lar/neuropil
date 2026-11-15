@@ -3,7 +3,7 @@
 #
 #
 
-FROM debian:bookworm-slim
+FROM debian:trixie-slim
 
 ARG GITLAB_USER_EMAIL
 ARG CI_REPOSITORY_URL

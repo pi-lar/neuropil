@@ -65,7 +65,6 @@ stdenv.mkDerivation (finalAttrs: {
 
   patches = lib.optionals withSystemQcbor [
     ./patches/disable-vendord-qcbor.patch
-    ./patches/remove-duplicate-QCBOR_Int64ToUInt16.patch
   ];
 
   postPatch = ''

@@ -37,15 +37,6 @@ static void AppendCBORHeadWithSize(QCBOREncodeContext *me,
   UsefulOutBuf_AppendUsefulBuf(&(me->OutBuf), EncodedHead);
 }
 
-static inline int QCBOR_Int64ToUInt16(int64_t src, uint16_t *dest) {
-  if (src > UINT16_MAX || src < 0) {
-    return -1;
-  } else {
-    *dest = (uint16_t)src;
-  }
-  return 0;
-}
-
 uint8_t __np_tree_serialize_read_type_dhkey(QCBORDecodeContext *qcbor_ctx,
                                             np_treeval_t       *target) {
 
