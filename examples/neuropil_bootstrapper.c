@@ -110,7 +110,7 @@ int main(int argc, char **argv) {
       if (_log_level > 0) // only error log
         log_level = LOG_NONE | LOG_GLOBAL | LOG_MISC | LOG_ERROR;
       if (_log_level > 1) // this is the default
-        log_level == LOG_NONE | LOG_GLOBAL | LOG_MISC | LOG_ERROR | LOG_WARNING;
+        log_level = LOG_NONE | LOG_GLOBAL | LOG_MISC | LOG_ERROR | LOG_WARNING;
       if (_log_level > 2) log_level |= LOG_INFO;
       if (_log_level > 3) log_level |= LOG_DEBUG;
       if (_log_level > 4) log_level |= LOG_TRACE;

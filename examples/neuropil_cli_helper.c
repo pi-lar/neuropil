@@ -147,7 +147,7 @@ enum np_return _np_check_fingerprint_format(char fp_input[65]) {
       return np_invalid_argument;
     };
   }
-  unsigned hex_count = strspn(fp_input, "0123456789abcdef");
+  unsigned long hex_count = strspn(fp_input, "0123456789abcdef");
   if (hex_count != 64) {
     _np_print_formatted(
         PRINT_ERROR,

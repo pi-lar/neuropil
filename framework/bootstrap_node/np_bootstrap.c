@@ -84,12 +84,11 @@ static bool _np_bootstrap_map_select_node(struct np_map_reduce_s *mr,
   // Generate the expected attribute key for this bootstrap node to find it in
   // the attributes of the token
   np_subject bt_server_fp = {0};
+  assert(sizeof(bt_server_fp) == sizeof(bootstrap_node->fingerprint));
+  memcpy(bt_server_fp, bootstrap_node->fingerprint, NP_FINGERPRINT_BYTES);
   np_generate_subject(&bt_server_fp,
                       NP_BOOTSTRAP_ATTRIBUTE_SRV,
                       strnlen(NP_BOOTSTRAP_ATTRIBUTE_SRV, 25));
-  np_generate_subject(&bt_server_fp,
-                      (char *)bootstrap_node->fingerprint,
-                      NP_FINGERPRINT_BYTES);
 
   struct np_data_conf *srv_conf = NULL;
   unsigned char       *srv_data = NULL;
@@ -115,12 +114,10 @@ static bool _np_bootstrap_reduce_verify_signature(struct np_map_reduce_s *mr,
   // Lookup signed random value attribute to authenticate
   // Generate the expected subject for this bootstrap node to find its attribute
   np_subject bt_server_fp = {0};
+  memcpy(bt_server_fp, bootstrap_node->fingerprint, NP_FINGERPRINT_BYTES);
   np_generate_subject(&bt_server_fp,
                       NP_BOOTSTRAP_ATTRIBUTE_SRV,
                       strnlen(NP_BOOTSTRAP_ATTRIBUTE_SRV, 25));
-  np_generate_subject(&bt_server_fp,
-                      (char *)bootstrap_node->fingerprint,
-                      NP_FINGERPRINT_BYTES);
 
   struct np_data_conf *srv_conf = NULL;
   unsigned char       *srv_data = NULL;
@@ -138,9 +135,11 @@ static bool _np_bootstrap_reduce_verify_signature(struct np_map_reduce_s *mr,
     // Create crypto context for bootstrap node
     np_crypto_t crypto = {0};
     np_crypto_init(&crypto);
+    assert(sizeof(bootstrap_node->public_key) ==
+           sizeof(crypto.ed25519_public_key));
     memcpy(crypto.ed25519_public_key,
            bootstrap_node->public_key,
-           NP_SIGNATURE_BYTES);
+           NP_PUBLIC_KEY_BYTES);
     crypto.ed25519_public_key_is_set = true;
 
     // Verify the signature
@@ -167,8 +166,10 @@ static bool _np_bootstrap_reduce_verify_signature(struct np_map_reduce_s *mr,
 static bool _np_bootstrap_authorize(np_context *ac, struct np_token *token) {
   np_ctx_cast(ac);
 
-  bool  authz_result = false;
-  np_id token_fp     = {0};
+  bool  authz_result                               = false;
+  np_id token_fp                                   = {0};
+  char  token_fp_str[NP_FINGERPRINT_BYTES * 2 + 1] = {0};
+
   np_token_fingerprint(context, *token, false, &token_fp);
   uintptr_t *bni_data = NULL;
 
@@ -189,12 +190,18 @@ static bool _np_bootstrap_authorize(np_context *ac, struct np_token *token) {
         // doing this each time will ensure that changed random values will be
         // updated
         np_subject bt_server_fp = {0};
+
+        assert(sizeof(bt_server_fp) == sizeof(token_fp));
+        memcpy(bt_server_fp, token_fp, NP_FINGERPRINT_BYTES);
+
         np_generate_subject(&bt_server_fp,
                             NP_BOOTSTRAP_ATTRIBUTE_SRV,
                             strnlen(NP_BOOTSTRAP_ATTRIBUTE_SRV, 25));
-        np_generate_subject(&bt_server_fp,
-                            (char *)token_fp,
-                            NP_FINGERPRINT_BYTES);
+        log_msg(LOG_INFO,
+                token->uuid,
+                "bootstrap server found in configuration, validation "
+                "successful for node %s",
+                np_id_str(token_fp_str, token_fp));
 
         struct np_data_conf *srv_conf = NULL;
         unsigned char       *srv_data = NULL;
@@ -204,13 +211,20 @@ static bool _np_bootstrap_authorize(np_context *ac, struct np_token *token) {
                                                 &srv_data)) {
           // Set the signed random value as an attribute to the context's own
           // token
-          np_set_ident_attr_bin(
-              context,
-              NULL, // NULL will select the own identity via attribute cache
-              NP_ATTR_IDENTITY,
-              (char *)bt_server_fp,
-              srv_data,
-              srv_conf->data_size);
+          if (np_data_ok ==
+              np_set_ident_attr_bin(
+                  context,
+                  NULL, // NULL will select the own identity via attribute cache
+                  NP_ATTR_IDENTITY,
+                  (char *)bt_server_fp,
+                  srv_data,
+                  srv_conf->data_size)) {
+            log_msg(LOG_INFO,
+                    token->uuid,
+                    "updated bootstrap SRV record (%s) in own identity "
+                    "configuration",
+                    np_id_str(token_fp_str, token_fp));
+          }
         }
       }
     }
@@ -229,9 +243,18 @@ static bool _np_bootstrap_authorize(np_context *ac, struct np_token *token) {
         if (0 ==
             memcmp(bni->public_key, token->public_key, NP_PUBLIC_KEY_BYTES)) {
           authz_result = true;
+          log_msg(LOG_INFO,
+                  token->uuid,
+                  "bootstrap client found in configuration, validation "
+                  "successful for node %s",
+                  np_id_str(token_fp_str, token_fp));
+        } else {
+          log_msg(LOG_INFO,
+                  token->uuid,
+                  "bootstrap client not found in configuration, validation "
+                  "failed for node %s",
+                  np_id_str(token_fp_str, token_fp));
         }
-        // TODO: send/log a warning if an unknown bootstrap listener appears
-        // (no authentication happened before)
       }
     }
     np_spinlock_unlock(&np_module(bootstrap)->bootstrap_server_lock);
@@ -302,10 +325,11 @@ static bool _np_bootstrap_authenticate(np_context *ac, struct np_token *token) {
 
     if (setup_listener) {
       np_subject bt_subject = {0};
+      assert(sizeof(bt_subject) == sizeof(token_fp));
+      memcpy(bt_subject, token_fp, NP_FINGERPRINT_BYTES);
       np_generate_subject(&bt_subject,
                           NP_BOOTSTRAP_SUBJECT,
                           strnlen(NP_BOOTSTRAP_SUBJECT, 31));
-      np_generate_subject(&bt_subject, (char *)token_fp, NP_FINGERPRINT_BYTES);
 
       struct np_mx_properties prop = np_get_mx_properties(context, bt_subject);
       prop.role                    = NP_MX_CONSUMER;
@@ -332,7 +356,18 @@ static bool _np_bootstrap_authenticate(np_context *ac, struct np_token *token) {
             memcmp(bni->public_key, token->public_key, NP_PUBLIC_KEY_BYTES)) {
           connection_allowed = true;
           bni->last_update   = np_time_now();
+          log_msg(LOG_INFO,
+                  token->uuid,
+                  "bootstrap client identified by public key and validation "
+                  "successful for node %s",
+                  np_id_str(token_fp_str, token_fp));
         }
+      } else {
+        log_msg(LOG_INFO,
+                token->uuid,
+                "bootstrap client not found in configuration, validation "
+                "failed for node %s",
+                np_id_str(token_fp_str, token_fp));
       }
     }
     np_spinlock_unlock(&np_module(bootstrap)->bootstrap_server_lock);
@@ -545,6 +580,8 @@ enum np_return np_bootstrap_init(np_context                    *ac,
 
     np_module(bootstrap)->mode |= BOOTSTRAP_CLIENT;
 
+    assert(sizeof(np_module(bootstrap)->keystore_client_id) ==
+           sizeof(keystore_id));
     memcpy(np_module(bootstrap)->keystore_client_id,
            keystore_id,
            NP_FINGERPRINT_BYTES);
@@ -566,6 +603,8 @@ enum np_return np_bootstrap_init(np_context                    *ac,
     np_module(bootstrap)->mode |= BOOTSTRAP_SERVER;
 
     // TODO: setup own data structure
+    assert(sizeof(np_module(bootstrap)->keystore_server_id) ==
+           sizeof(keystore_id));
     memcpy(np_module(bootstrap)->keystore_server_id,
            keystore_id,
            NP_FINGERPRINT_BYTES);
@@ -573,12 +612,14 @@ enum np_return np_bootstrap_init(np_context                    *ac,
     // setup bootstrap subject and virtual message exchange
     np_node_fingerprint(context, &np_module(bootstrap)->self.fingerprint);
     np_subject bt_subject = {0};
+    assert(sizeof(bt_subject) ==
+           sizeof(np_module(bootstrap)->self.fingerprint));
+    memcpy(bt_subject,
+           np_module(bootstrap)->self.fingerprint,
+           NP_FINGERPRINT_BYTES);
     np_generate_subject(&bt_subject,
                         NP_BOOTSTRAP_SUBJECT,
                         strnlen(NP_BOOTSTRAP_SUBJECT, 31));
-    np_generate_subject(&bt_subject,
-                        (char *)np_module(bootstrap)->self.fingerprint,
-                        NP_FINGERPRINT_BYTES);
 
     struct np_mx_properties prop = np_get_mx_properties(context, bt_subject);
     prop.role                    = NP_MX_PROVIDER;
@@ -593,12 +634,14 @@ enum np_return np_bootstrap_init(np_context                    *ac,
 
     // add SRV to the mx intent and generate signature for the random bytes
     np_subject bt_attribute = {0};
+    assert(sizeof(bt_attribute) ==
+           sizeof(np_module(bootstrap)->self.fingerprint));
+    memcpy(bt_attribute,
+           np_module(bootstrap)->self.fingerprint,
+           NP_FINGERPRINT_BYTES);
     np_generate_subject(&bt_attribute,
                         NP_BOOTSTRAP_ATTRIBUTE_SRV,
                         strnlen(NP_BOOTSTRAP_ATTRIBUTE_SRV, 25));
-    np_generate_subject(&bt_attribute,
-                        (char *)np_module(bootstrap)->self.fingerprint,
-                        NP_FINGERPRINT_BYTES);
 
     randombytes_buf(np_module(bootstrap)->self.signed_random,
                     NP_FINGERPRINT_BYTES);
@@ -681,7 +724,12 @@ void np_bootstrap_add(np_context              *ac,
 
   struct np_bootstrap_node *bootstrap_info =
       calloc(1, sizeof(struct np_bootstrap_node));
+
+  assert(sizeof(identity_fp) == sizeof(bootstrap_info->fingerprint));
   memcpy(bootstrap_info->fingerprint, identity_fp, NP_FINGERPRINT_BYTES);
+
+  assert(sizeof(bootstrap_info->public_key) ==
+         sizeof(client_identity.public_key));
   memcpy(bootstrap_info->public_key,
          client_identity.public_key,
          NP_PUBLIC_KEY_BYTES);
@@ -693,7 +741,7 @@ void np_bootstrap_add(np_context              *ac,
     np_spinlock_lock(&np_module(bootstrap)->bootstrap_server_lock);
 
     if (np_ok == np_cupidtrie_insert(&np_module(bootstrap)->bootstrap_server,
-                                     identity_fp,
+                                     (uint8_t *)&bootstrap_info->fingerprint,
                                      &bni)) {
       *bni = (uintptr_t)bootstrap_info;
     } else {
@@ -767,15 +815,11 @@ void np_bootstrap_remove(np_context              *ac,
       if (np_ok == np_cupidtrie_delete(&np_module(bootstrap)->bootstrap_clients,
                                        (uint8_t *)identity_fp,
                                        &data_ptr)) {
-        // struct np_bootstrap_node *data = (struct np_bootstrap_node
-        // *)*data_ptr;
         np_subject bt_subject = {0};
+        memcpy(bt_subject, identity_fp, NP_FINGERPRINT_BYTES);
         np_generate_subject(&bt_subject,
                             NP_BOOTSTRAP_SUBJECT,
                             strnlen(NP_BOOTSTRAP_SUBJECT, 31));
-        np_generate_subject(&bt_subject,
-                            (char *)identity_fp,
-                            NP_FINGERPRINT_BYTES);
         np_mx_properties_disable(context, bt_subject);
       }
     }

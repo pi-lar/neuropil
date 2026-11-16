@@ -298,6 +298,10 @@ void np_tuntap_route_delete(NP_UNUSED struct np_tuntap *tt,
   close(route_sock);
 }
 
+void np_tuntap_dns_add(NP_UNUSED struct np_tuntap *tt,
+                       const char                 *domain,
+                       const char                 *ip) {};
+
 int _np_tuntap_if_up(const struct np_tuntap *tt) {
   // Create socket for interface configuration
   int cfg_sock = socket(AF_INET, SOCK_DGRAM, 0);
