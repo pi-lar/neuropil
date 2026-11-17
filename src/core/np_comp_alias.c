@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 // original version is based on the chimera project
@@ -202,9 +202,9 @@ bool _np_alias_cleanup_msgpart_cache(np_state_t               *context,
   }
   sll_free(np_dhkey_t, to_del);
 
-  uint16_t _peer_nodes = _np_get_route_count(context) +
-                         _np_route_count_neighbors(context, NULL, NULL);
-  uint8_t _size_modifier = floor(cbrt(_peer_nodes));
+  uint16_t _peer_nodes    = _np_get_route_count(context) +
+                            _np_route_count_neighbors(context, NULL, NULL);
+  uint8_t  _size_modifier = floor(cbrt(_peer_nodes));
 
   _LOCK_MODULE(np_message_part_cache_t) {
     log_debug(LOG_MISC,

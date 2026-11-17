@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 #
-# SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+# SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 # SPDX-License-Identifier: OSL-3.0
 #
 """
@@ -17,7 +17,7 @@ if PATH:
 
 setup(
     name="neuropil",
-    version="1.0.2",
+    version="1.1.0",
     author="pi-lar GmbH",
     description="""neuropil python bindings""",
     packages=find_packages(exclude=["_cffi_build", "_cffi_build.*"]),

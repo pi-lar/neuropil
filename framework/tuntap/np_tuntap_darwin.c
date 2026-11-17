@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 
@@ -297,10 +297,6 @@ void np_tuntap_route_delete(NP_UNUSED struct np_tuntap *tt,
   }
   close(route_sock);
 }
-
-void np_tuntap_dns_add(NP_UNUSED struct np_tuntap *tt,
-                       const char                 *domain,
-                       const char                 *ip) {};
 
 int _np_tuntap_if_up(const struct np_tuntap *tt) {
   // Create socket for interface configuration

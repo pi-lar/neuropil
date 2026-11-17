@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 #include "np_memory.h"
@@ -1188,9 +1188,9 @@ void np_mem_printpool_reasons(np_state_t *context) {
                        )) {
               if (sll_size(iter->reasons) > 0) {
                 char *ret = NULL;
-                ret       = np_str_concatAndFree(ret,
+                ret = np_str_concatAndFree(ret,
                                            "--- remaining reasons for (type: "
-                                                 "%d/%s, reasons: %d) start ---",
+                                           "%d/%s, reasons: %d) start ---",
                                            memory_type,
                                            np_memory_types_str[memory_type],
                                            sll_size(iter->reasons));

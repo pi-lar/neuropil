@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 #include "search/np_search.h"
@@ -802,7 +802,7 @@ int __np_search_handle_http_get(ht_request_t  *ht_request,
         free(search_string);
 
         json_obj    = __np_generate_error_json("search invalid",
-                                            "no search results found ...");
+                                               "no search results found ...");
         http_status = HTTP_CODE_NO_CONTENT;
         goto __json_return__;
       }

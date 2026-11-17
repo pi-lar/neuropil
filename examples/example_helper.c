@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 #include "../examples/example_helper.h"
@@ -487,20 +487,20 @@ char *np_get_startup_str(np_state_t *context) {
   char *ret      = NULL;
   char *new_line = "\n";
 
-  ret                  = np_str_concatAndFree(ret, new_line);
-  ret                  = np_str_concatAndFree(ret,
+  ret = np_str_concatAndFree(ret, new_line);
+  ret = np_str_concatAndFree(ret,
                              "%s initializiation successful%s",
                              NEUROPIL_RELEASE,
                              new_line);
-  ret                  = np_str_concatAndFree(ret,
+  ret = np_str_concatAndFree(ret,
                              "%s event loop with %d worker threads started%s",
                              NEUROPIL_RELEASE,
                              context->thread_count,
                              new_line);
-  ret                  = np_str_concatAndFree(ret,
+  ret = np_str_concatAndFree(ret,
                              "your neuropil node will be addressable as:%s",
                              new_line);
-  ret                  = np_str_concatAndFree(ret, new_line);
+  ret = np_str_concatAndFree(ret, new_line);
   char *connection_str = np_get_connection_string(context);
   ret = np_str_concatAndFree(ret, "\t%s%s", connection_str, new_line);
   free(connection_str);

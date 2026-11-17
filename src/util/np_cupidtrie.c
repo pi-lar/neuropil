@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 #include "util/np_cupidtrie.h"
@@ -251,7 +251,7 @@ enum np_return __insert_qpe(union _qp_union **qpe,
   bool update_shift = true;
   while (__idx_branch(__use_branch_key(tmp->branch)) == 1UL) {
     __builtin_prefetch(tmp->branch.data);
-    uint16_t __x0     = __extract_nibble(new_key,
+    uint16_t __x0 = __extract_nibble(new_key,
                                      __idx_shift(__use_branch_key(tmp->branch)),
                                      length);
     uint32_t idx_mask = __mask_table[__x0];
@@ -277,13 +277,13 @@ enum np_return __insert_qpe(union _qp_union **qpe,
   uint16_t shf_bits = 0;
 
   do {
-    xor = *(new_key + pos) ^ *(tmp_key + pos);
-    if (xor > 0) shf_bits += __builtin_clz(xor) - 24;
+    xor= *(new_key + pos) ^ *(tmp_key + pos);
+    if (xor> 0) shf_bits += __builtin_clz(xor) - 24;
     else shf_bits += 8;
     pos++;
-  } while (xor == 0 && pos < length);
+  } while (xor== 0 && pos < length);
 
-  if (xor == 0) {
+  if (xor== 0) {
     *out = &__use_leaf_data(tmp->leaf);
     return (np_ok);
   }
@@ -528,9 +528,9 @@ enum np_return __union_qpe(union _qp_union **result,
     while (bm > 0 && ret == np_ok) {
       uint16_t pos = __builtin_ctz(bm);
       ret          = __union_qpe(result,
-                        __idx_next(join, __mask_table[pos]),
-                        key_length,
-                        combine_func);
+                                 __idx_next(join, __mask_table[pos]),
+                                 key_length,
+                                 combine_func);
       bm ^= __mask_table[pos];
     }
   } else {
@@ -610,11 +610,11 @@ enum np_return __iterate_qpe_key(const union _qp_union       **qpe,
   if (__idx_branch(__use_branch_key(tmp->branch)) == 1UL) {
     __builtin_prefetch((void *)tmp->branch.data);
 
-    uint32_t *new_key  = mr->map_args.io;
-    uint16_t  __x0     = __extract_nibble(new_key,
+    uint32_t *new_key = mr->map_args.io;
+    uint16_t __x0 = __extract_nibble(new_key,
                                      __idx_shift(__use_branch_key(tmp->branch)),
                                      length);
-    uint32_t  idx_mask = __mask_table[__x0];
+    uint32_t idx_mask = __mask_table[__x0];
 
     uint8_t s = __builtin_ctz(__use_branch_mask(tmp->branch));
     if (__idx_has_next(tmp->branch, idx_mask)) {

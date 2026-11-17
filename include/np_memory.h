@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 #ifndef _NP_MEMORY_H_
@@ -159,7 +159,7 @@ bool np_memory_log(np_state_t *context, NP_UNUSED np_util_event_t event);
   void _##TYPE##_new(np_state_t *context,                                      \
                      uint8_t     type,                                         \
                      size_t      size,                                         \
-                     void       *data);                                              \
+                     void       *data);                                        \
   void _##TYPE##_del(np_state_t *context,                                      \
                      uint8_t     type,                                         \
                      size_t      size,                                         \
@@ -169,9 +169,9 @@ bool np_memory_log(np_state_t *context, NP_UNUSED np_util_event_t event);
 #define NP_CAST(OBJ, TYPE, VAR)                                                \
   NP_CAST_RAW(OBJ, TYPE, VAR) ASSERT(VAR != NULL, "Cast obj is NULL");
 
-// ASSERT(_np_memory_rtti_check(VAR, np_memory_types_##TYPE),                   \
-  //        "Cannot cast object of type %s to type " #TYPE,                       \
-  //        np_memory_types_str[np_memory_get_type(VAR)]);
+// ASSERT(_np_memory_rtti_check(VAR, np_memory_types_##TYPE), \
+//        "Cannot cast object of type %s to type " #TYPE, \
+//        np_memory_types_str[np_memory_get_type(VAR)]);
 
 // macro definitions to generate implementation of prototypes
 // empty by design, forces developers to write new and delete callback functions
@@ -200,8 +200,8 @@ bool np_memory_log(np_state_t *context, NP_UNUSED np_util_event_t event);
 #define _NP_REF_REASON(reason, reason_desc, new_reason) char new_reason[0];
 #endif
 
-#define np_new_obj(...)                   VFUNC(np_new_obj, __VA_ARGS__)
-#define np_new_obj2(TYPE, np_obj)         np_new_obj3(TYPE, np_obj, ref_obj_creation)
+#define np_new_obj(...)           VFUNC(np_new_obj, __VA_ARGS__)
+#define np_new_obj2(TYPE, np_obj) np_new_obj3(TYPE, np_obj, ref_obj_creation)
 #define np_new_obj3(TYPE, np_obj, reason) np_new_obj4(TYPE, np_obj, reason, "")
 #define np_new_obj4(TYPE, np_obj, reason, reason_desc)                         \
   {                                                                            \
@@ -270,17 +270,13 @@ bool np_memory_log(np_state_t *context, NP_UNUSED np_util_event_t event);
 #define ref_replace_reason_sll(TYPE, sll_list, old_reason, new_reason)
 #else
 #define ref_replace_reason_sll(TYPE, sll_list, old_reason, new_reason)         \
-  {                                                                            \
-    _LOCK_MODULE(np_memory_t) {                                                \
-      sll_iterator(TYPE) iter##__LINE__ = sll_first(sll_list);                 \
-      while (NULL != iter##__LINE__) {                                         \
-        ref_replace_reason(TYPE,                                               \
-                           (iter##__LINE__)->val,                              \
-                           old_reason,                                         \
-                           new_reason);                                        \
-        sll_next(iter##__LINE__);                                              \
-      }                                                                        \
-    }                                                                          \
+  {_LOCK_MODULE(np_memory_t){sll_iterator(TYPE) iter##__LINE__ =               \
+                                 sll_first(sll_list);                          \
+  while (NULL != iter##__LINE__) {                                             \
+    ref_replace_reason(TYPE, (iter##__LINE__)->val, old_reason, new_reason);   \
+    sll_next(iter##__LINE__);                                                  \
+  }                                                                            \
+  }                                                                            \
   }
 #endif
 

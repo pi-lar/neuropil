@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 // original version is based on the chimera project
@@ -204,10 +204,10 @@ void _np_route_leafset_update(np_key_t  *node_key,
                                      _np_key_cmp,
                                      NULL);
     np_key_ptr find_left  = sll_find(np_key_ptr,
-                                    np_module(route)->left_leafset,
-                                    node_key,
-                                    _np_key_cmp,
-                                    NULL);
+                                     np_module(route)->left_leafset,
+                                     node_key,
+                                     _np_key_cmp,
+                                     NULL);
 
     if (false == joined) {
       if (NULL != find_right) {

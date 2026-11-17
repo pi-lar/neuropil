@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+# SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 # SPDX-License-Identifier: OSL-3.0
 
 import unittest
@@ -21,7 +21,6 @@ import sys
 
 
 class FrameworkSearchTest(unittest.TestCase):
-
     search_node = None
 
     def setUp(self):

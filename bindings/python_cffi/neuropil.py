@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+# SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 # SPDX-License-Identifier: OSL-3.0
 from _neuropil import lib as neuropil, ffi
 from datetime import datetime, timezone
@@ -162,14 +162,14 @@ class np_token(object):
         return np_id(id)
 
     def __getattribute__(self, name: str):
-        match (name):
+        match name:
             case "issuer" | "audience" | "realm":
                 return np_id(ffi.addressof(self._raw, name)[0])
             case _:
                 return super().__getattribute__(name)
 
     def __setattr__(self, name: str, value) -> None:
-        match (name):
+        match name:
             case "issuer" | "audience" | "realm":
                 ffi.memmove(
                     ffi.addressof(self._raw, name),

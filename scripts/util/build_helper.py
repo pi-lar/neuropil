@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-# SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+# SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 # SPDX-License-Identifier: OSL-3.0
 
 import os
@@ -433,7 +433,6 @@ if __name__ == "__main__":
                 print(r.text)
 
     elif args.prepare_ci:
-
         DYNAMIC_BUILDERS = os.getenv("DYNAMIC_BUILDERS", "")
         tags = [
             (f"neuropil-{t.strip()}", t.strip()) for t in DYNAMIC_BUILDERS.splitlines()

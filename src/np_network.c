@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 // original version is based on the chimera project
@@ -1077,11 +1077,11 @@ bool _np_network_init(np_network_t *ng,
 
   struct addrinfo *address_info = NULL;
   bool             res          = _np_network_get_address(context,
-                                     create_server,
-                                     &address_info,
-                                     type,
-                                     hostname,
-                                     service);
+                                                          create_server,
+                                                          &address_info,
+                                                          type,
+                                                          hostname,
+                                                          service);
 
   ng->socket_type = type | passive_socket_type;
 
@@ -1245,8 +1245,8 @@ bool _np_network_init(np_network_t *ng,
             my_addr1.sin_addr.s_addr    = INADDR_ANY;
             my_addr1.sin_port           = htons(0);
             connection_status           = bind(ng->socket,
-                                     (struct sockaddr *)&my_addr1,
-                                     sizeof(struct sockaddr_in));
+                                               (struct sockaddr *)&my_addr1,
+                                               sizeof(struct sockaddr_in));
             log_info(LOG_NETWORK,
                      NULL,
                      "statically connect %p to %s:%s:%s ret: %" PRId32,

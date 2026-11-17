@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 #include "np_http.h"
@@ -282,12 +282,12 @@ void _np_http_dispatch(np_state_t *context, np_http_client_t *client) {
   } else {
     switch (client->ht_request.ht_method) {
     case (htp_method_GET): {
-      uint32_t        buf_max = 8000;
-      char            buffer[buf_max];
-      uint32_t        len       = snprintf(buffer,
+      uint32_t buf_max = 8000;
+      char     buffer[buf_max];
+      uint32_t len = snprintf(buffer,
                               buf_max,
                               "{ \"status\":\"not_found\", \"requestd_path\": "
-                                           "\"%s\", \"available_paths\": [",
+                              "\"%s\", \"available_paths\": [",
                               key);
       np_tree_elem_t *iter_tree = NULL;
       RB_FOREACH (iter_tree, np_tree_s, np_module(http)->user_hooks) {

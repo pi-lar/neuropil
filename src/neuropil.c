@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 
@@ -92,22 +92,22 @@ enum np_return np_regenerate_subject(NP_UNUSED np_context *ac,
   }
   bool is_known = false;
 
-  const char       *known_subjects[]           = {_NP_MSG_ACK,
-                                                  _NP_MSG_HANDSHAKE,
-                                                  _NP_MSG_JOIN_REQUEST,
-                                                  _NP_MSG_LEAVE_REQUEST,
-                                                  _NP_MSG_PING_REQUEST,
-                                                  _NP_MSG_PIGGY_REQUEST,
-                                                  _NP_MSG_UPDATE_REQUEST,
-                                                  _NP_MSG_PHEROMONE_UPDATE,
-                                                  _NP_MSG_AVAILABLE_RECEIVER,
-                                                  _NP_MSG_AVAILABLE_SENDER,
-                                                  _NP_MSG_AUTHENTICATION_REQUEST,
-                                                  _NP_MSG_AUTHENTICATION_REPLY,
-                                                  _NP_MSG_AUTHORIZATION_REQUEST,
-                                                  _NP_MSG_AUTHORIZATION_REPLY,
-                                                  _NP_MSG_ACCOUNTING_REQUEST,
-                                                  "_NP.SYSINFO.DATA"};
+  const char       *known_subjects[] = {_NP_MSG_ACK,
+                                        _NP_MSG_HANDSHAKE,
+                                        _NP_MSG_JOIN_REQUEST,
+                                        _NP_MSG_LEAVE_REQUEST,
+                                        _NP_MSG_PING_REQUEST,
+                                        _NP_MSG_PIGGY_REQUEST,
+                                        _NP_MSG_UPDATE_REQUEST,
+                                        _NP_MSG_PHEROMONE_UPDATE,
+                                        _NP_MSG_AVAILABLE_RECEIVER,
+                                        _NP_MSG_AVAILABLE_SENDER,
+                                        _NP_MSG_AUTHENTICATION_REQUEST,
+                                        _NP_MSG_AUTHENTICATION_REPLY,
+                                        _NP_MSG_AUTHORIZATION_REQUEST,
+                                        _NP_MSG_AUTHORIZATION_REPLY,
+                                        _NP_MSG_ACCOUNTING_REQUEST,
+                                        "_NP.SYSINFO.DATA"};
   static bool       bin_subjects_are_generated = false;
   static np_subject known_bin_subjects[16];
   if (!bin_subjects_are_generated) {

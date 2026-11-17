@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 #ifndef __EVHTP__H__
@@ -83,11 +83,11 @@ typedef SSL_CTX        evhtp_ssl_ctx_t;
 typedef X509           evhtp_x509_t;
 typedef X509_STORE_CTX evhtp_x509_store_ctx_t;
 #else
-typedef void            evhtp_ssl_sess_t;
-typedef void            evhtp_ssl_t;
-typedef void            evhtp_ssl_ctx_t;
-typedef void            evhtp_x509_t;
-typedef void            evhtp_x509_store_ctx_t;
+typedef void evhtp_ssl_sess_t;
+typedef void evhtp_ssl_t;
+typedef void evhtp_ssl_ctx_t;
+typedef void evhtp_x509_t;
+typedef void evhtp_x509_store_ctx_t;
 #endif
 
 // typedef struct evbuffer           evbuf_t;

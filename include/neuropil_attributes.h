@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 
@@ -51,13 +51,13 @@ enum np_data_return np_set_mxp_attr_bin(np_context           *ac,
                                         size_t                bin_length);
 
 NP_API_EXPORT
-enum np_data_return np_get_msg_attr_bin(const struct np_message    *msg,
-                                        const char                  key[255],
+enum np_data_return np_get_msg_attr_bin(const struct np_message *msg,
+                                        const char               key[255],
                                         struct np_data_conf **out_data_config,
                                         unsigned char       **out_data);
 NP_API_EXPORT
-enum np_data_return np_get_token_attr_bin(const struct np_token      *ident,
-                                          const char                  key[255],
+enum np_data_return np_get_token_attr_bin(const struct np_token *ident,
+                                          const char             key[255],
                                           struct np_data_conf **out_data_config,
                                           unsigned char       **out_data);
 

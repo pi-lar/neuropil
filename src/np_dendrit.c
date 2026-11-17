@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 #include "np_dendrit.h"
@@ -1006,9 +1006,9 @@ bool _np_in_handshake(np_state_t *context, np_util_event_t msg_event) {
     np_unref_obj(np_key_t, hs_alias_key, "_np_keycache_find_or_create");
 
     // finally delete possible wildcard #
-    char *tmp_connection_str = handshake_token->subject +
-                               12 /*_NP_URN_NODE_PREFIX + Protocol*/
-                               + 5;
+    char      *tmp_connection_str = handshake_token->subject +
+                                    12 /*_NP_URN_NODE_PREFIX + Protocol*/
+                                    + 5;
     np_dhkey_t wildcard_dhkey =
         np_dhkey_create_from_hostport("*", tmp_connection_str);
     hs_wildcard_key = _np_keycache_find(context, wildcard_dhkey);

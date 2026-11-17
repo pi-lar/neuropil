@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 // original version is based on the chimera project
@@ -68,10 +68,10 @@ extern "C" {
   bool              TYPE##_binheap_is_empty(TYPE##_binheap_t *heap);             \
   TYPE              TYPE##_binheap_head(TYPE##_binheap_t *heap);                 \
   void              TYPE##_binheap_increase_idx_priority(TYPE##_binheap_t *heap, \
-                                            uint16_t          i);            \
+                                                         uint16_t          i);   \
   void              TYPE##_binheapify(TYPE##_binheap_t *heap, uint16_t i);       \
   bool              TYPE##_binheap_compare_priority(TYPE##_binheap_node_t *i,    \
-                                       TYPE##_binheap_node_t *j);   \
+                                                    TYPE##_binheap_node_t *j);   \
   extern bool       TYPE##_compare(TYPE i, TYPE j);                              \
   extern size_t     TYPE##_binheap_get_priority(TYPE element);                   \
   extern uint16_t   TYPE##_binheap_get_id(TYPE element);
@@ -140,7 +140,7 @@ extern "C" {
     return (deleted);                                                          \
   }                                                                            \
   void TYPE##_binheap_increase_idx_priority(TYPE##_binheap_t *heap,            \
-                                            uint16_t          i) {                      \
+                                            uint16_t          i) {             \
     assert(i <= heap->count && i >= 1);                                        \
     heap->elements[i].priority =                                               \
         TYPE##_binheap_get_priority(heap->elements[i].data);                   \

@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 
@@ -68,8 +68,10 @@
 // ev_check check_watcher;
 // ev_check_init (&check_watcher, callback)
 
-//     ev_idle_init (&np_module(events)->__idle_##LOOPNAME, _np_events_idle_##LOOPNAME);                                    \
-//     ev_idle_start (np_module(events)->__loop_##LOOPNAME, &np_module(events)->__idle_##LOOPNAME);                         \
+//     ev_idle_init (&np_module(events)->__idle_##LOOPNAME,
+//     _np_events_idle_##LOOPNAME);                                    \
+//     ev_idle_start (np_module(events)->__loop_##LOOPNAME,
+//     &np_module(events)->__idle_##LOOPNAME);                         \
 
 //    if (strncmp("out", #LOOPNAME, 3)) {
 //        ev_set_io_collect_interval(np_module(events)->__loop_##LOOPNAME,
@@ -81,7 +83,7 @@
 #define __NP_EVENT_LOOP_FNs(LOOPNAME)                                          \
   static void _np_events_idle_##LOOPNAME(NP_UNUSED struct ev_loop *loop,       \
                                          NP_UNUSED ev_idle        *w,          \
-                                         NP_UNUSED int             revents) {              \
+                                         NP_UNUSED int             revents) {  \
     np_state_t *context = ev_userdata(EV_A);                                   \
     if (np_get_status(context) != np_running) {                                \
       ev_break(EV_A_ EVBREAK_ALL);                                             \

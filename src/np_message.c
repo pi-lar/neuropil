@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 
@@ -184,7 +184,7 @@ enum np_return _np_message_add_chunk(struct np_e2e_message_s     *msg,
 
   if (msg->msg_chunks == NULL) {
     msg->msg_chunks    = calloc(*n2n_message->e2e_msg_part.parts,
-                             sizeof(struct np_n2n_messagepart_s *));
+                                sizeof(struct np_n2n_messagepart_s *));
     msg->msg_chunks[0] = n2n_message;
     msg->msg_chunk_counter++;
     *count_of_chunks = msg->msg_chunk_counter;
@@ -599,8 +599,8 @@ void _np_message_create(struct np_e2e_message_s *msg,
                  ? new_size
                  : new_size + 1;
 
-  msg->binary_length = new_size * (MSG_CHUNK_SIZE_1024 - fixed_header_bytes) +
-                       fixed_header_bytes;
+  msg->binary_length  = new_size * (MSG_CHUNK_SIZE_1024 - fixed_header_bytes) +
+                        fixed_header_bytes;
   msg->binary_message = realloc(msg->binary_message, msg->binary_length);
   if (msg->binary_message == NULL) return; // np_out_of_memory;
 
@@ -647,7 +647,7 @@ void _np_message_create(struct np_e2e_message_s *msg,
         ._target_buffer = &msg->binary_message[MSG_NONCE_SIZE + MSG_MAC_SIZE +
                                                MSG_HEADER_SIZE],
         ._buffer_size   = msg->binary_length - MSG_NONCE_SIZE - MSG_MAC_SIZE -
-                        MSG_HEADER_SIZE,
+                          MSG_HEADER_SIZE,
         ._tree          = the_data,
         ._bytes_written = 0,
         ._error         = 0};

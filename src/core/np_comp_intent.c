@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 // original version is based on the chimera project
@@ -779,7 +779,7 @@ void _np_intent_update_sender_session(np_key_t      *subject_key,
     if (np_tree_find_dhkey(crypto_tree, private_session_fp) == NULL) {
       private_crypto_session->session_type = crypto_session_private;
       update                               = true;
-      i                                    = np_crypto_session(context,
+      i = np_crypto_session(context,
                             &my_receiver_token->issuer_token->crypto,
                             private_crypto_session,
                             &sender_token->crypto,
@@ -789,7 +789,7 @@ void _np_intent_update_sender_session(np_key_t      *subject_key,
     if (np_tree_find_dhkey(crypto_tree, initial_session_fp) == NULL) {
       initial_crypto_session->session_type = crypto_session_initial;
       update                               = true;
-      j                                    = np_crypto_session(context,
+      j = np_crypto_session(context,
                             &my_receiver_token->issuer_token->crypto,
                             initial_crypto_session,
                             &sender_token->crypto,
@@ -965,7 +965,7 @@ void _np_intent_update_receiver_session(np_key_t      *subject_key,
     if (np_tree_find_dhkey(crypto_tree, private_session_fp) == NULL) {
       private_crypto_session->session_type = crypto_session_private;
       send_update                          = true;
-      i                                    = np_crypto_session(context,
+      i = np_crypto_session(context,
                             &my_sender_token->issuer_token->crypto,
                             private_crypto_session,
                             &receiver_token->crypto,
@@ -974,7 +974,7 @@ void _np_intent_update_receiver_session(np_key_t      *subject_key,
     if (np_tree_find_dhkey(crypto_tree, initial_session_fp) == NULL) {
       initial_crypto_session->session_type = crypto_session_initial;
       send_update                          = true;
-      j                                    = np_crypto_session(context,
+      j = np_crypto_session(context,
                             &my_sender_token->issuer_token->crypto,
                             initial_crypto_session,
                             &receiver_token->crypto,

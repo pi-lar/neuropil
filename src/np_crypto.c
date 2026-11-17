@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 
@@ -325,10 +325,10 @@ int __np_crypt_encrypt(np_crypto_transport_message_t *tmessage,
   tmessage->data_length    = data_size + crypto_secretbox_MACBYTES;
   tmessage->encrypted_data = calloc(1, tmessage->data_length);
   ret                      = crypto_secretbox_easy(tmessage->encrypted_data,
-                              data_to_encrypt,
-                              data_size,
-                              tmessage->nonce,
-                              secret_key);
+                                                   data_to_encrypt,
+                                                   data_size,
+                                                   tmessage->nonce,
+                                                   secret_key);
 
   return ret;
 }

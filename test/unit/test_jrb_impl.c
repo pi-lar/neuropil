@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 #include <criterion/criterion.h>
@@ -16,9 +16,13 @@
 
 TestSuite(np_tree_t);
 
-// #define cr_expect_np_tree_bytesize(tree, ele, expected_size_parts, expected_size_total)		\
-// 	cr_expect(  expected_size_parts == (tmp_ui32 = np_tree_element_get_byte_size(ele)), "expect byte size of element to be "#expected_size_parts" but is %"PRIu32, tmp_ui32); \
-// 	cr_expect(  expected_size_total == (tmp_ui32 = test_tree_1->byte_size), "expect byte size to be "#expected_size_total" but is %"PRIu32, tmp_ui32)
+// #define cr_expect_np_tree_bytesize(tree, ele, expected_size_parts,
+// expected_size_total)		\
+// 	cr_expect(  expected_size_parts == (tmp_ui32 =
+// np_tree_element_get_byte_size(ele)), "expect byte size of element to be
+// "#expected_size_parts" but is %"PRIu32, tmp_ui32); \ 	cr_expect(
+// expected_size_total == (tmp_ui32 = test_tree_1->byte_size), "expect byte size
+// to be "#expected_size_total" but is %"PRIu32, tmp_ui32)
 
 Test(np_tree_t,
      tree_node_insert_str,

@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 #include "neuropil_attributes.h"
@@ -106,8 +106,8 @@ enum np_data_return np_set_mxp_attr_bin(np_context           *ac,
   return ret;
 }
 
-enum np_data_return np_get_msg_attr_bin(const struct np_message    *msg,
-                                        const char                  key[255],
+enum np_data_return np_get_msg_attr_bin(const struct np_message *msg,
+                                        const char               key[255],
                                         struct np_data_conf **out_data_config,
                                         unsigned char       **out_data) {
   assert(*out_data != NULL);
@@ -123,8 +123,8 @@ enum np_data_return np_get_msg_attr_bin(const struct np_message    *msg,
   return ret;
 }
 
-enum np_data_return np_get_token_attr_bin(const struct np_token      *ident,
-                                          const char                  key[255],
+enum np_data_return np_get_token_attr_bin(const struct np_token *ident,
+                                          const char             key[255],
                                           struct np_data_conf **out_data_config,
                                           unsigned char       **out_data) {
   enum np_data_return ret;

@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 #include "np_jobqueue.h"
@@ -775,11 +775,11 @@ char *np_jobqueue_print(np_state_t *context, bool asOneLine) {
       int limiter = 0;
       while (limiter < 11) {
 
-        np_job_t tmp_job = np_module(jobqueue)
-                               ->job_queues[queue_idx]
-                               .job_list->elements[limiter]
-                               .data;
-        double tmp_time = tmp_job.exec_not_before_tstamp - now;
+        np_job_t tmp_job  = np_module(jobqueue)
+                                ->job_queues[queue_idx]
+                                .job_list->elements[limiter]
+                                .data;
+        double   tmp_time = tmp_job.exec_not_before_tstamp - now;
         if (tmp_time > -999) {
           ret = np_str_concatAndFree(
               ret,

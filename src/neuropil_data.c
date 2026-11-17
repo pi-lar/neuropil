@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 #include <inttypes.h>
@@ -138,7 +138,7 @@ enum np_data_return np_set_data(np_datablock_t     *block,
     // unsigned char *end_of_datablock = db_header._inner_blob +
     // db_header.used_length;
     np_kv_buffer_t old_container = {.buffer_start = db_header._inner_blob};
-    ret                          = np_serializer_search_object(&db_header,
+    ret = np_serializer_search_object(&db_header,
                                       data_conf.key,
                                       &old_container,
                                       NP_DATA_MAGIC_NO);
@@ -221,9 +221,9 @@ enum np_data_return np_get_data(np_datablock_t      *block,
   // db_header.used_length;
   np_kv_buffer_t old_container = {.buffer_start = db_header._inner_blob};
   ret                          = np_serializer_search_object(&db_header,
-                                    key,
-                                    &old_container,
-                                    NP_DATA_MAGIC_NO);
+                                                             key,
+                                                             &old_container,
+                                                             NP_DATA_MAGIC_NO);
 
   if (ret == np_data_ok) {
     __convert_kv_to_conf(out_data_config, out_data, &old_container);

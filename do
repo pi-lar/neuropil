@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+# SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 # SPDX-License-Identifier: OSL-3.0
 
 # colorcodes https://stackoverflow.com/questions/5947742/how-to-change-the-output-color-of-echo-in-linux

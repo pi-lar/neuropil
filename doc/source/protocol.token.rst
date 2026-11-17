@@ -1,5 +1,5 @@
 ..
-  SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+  SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 ..
   SPDX-License-Identifier: OSL-3.0
 
@@ -115,7 +115,7 @@ In addition to specifying a layout we must define the format and semantics of th
     32 bytes of digest, see `np_get_id` or `np_get_fingerprint`
 
  - `subject`
-    the subject this toke is about. Should use `urn:` syntax style. (e.g. `urn:np:node:...` or `urn:np:id:...`)
+    the subject this token is about. Should use `urn:` syntax style. (e.g. `urn:np:node:...` or `urn:np:id:...`)
     
  - `issued_at`, `not_before`, `expires_at`
     IEEE 754 double-precision floating-point numbers in big endian format (network byte order).

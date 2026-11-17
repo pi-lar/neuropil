@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 
@@ -25,7 +25,7 @@
     clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &ts_end);                          \
     double duration = 1000.0 * ts_end.tv_sec + 1e-6 * ts_end.tv_nsec -         \
                       (1000.0 * ts_start.tv_sec + 1e-6 * ts_start.tv_nsec);    \
-    array[pos] = duration;                                                     \
+    array[pos]      = duration;                                                \
   }
 
 #define CALC_AND_PRINT_STATISTICS(name, array, max_size)                       \
@@ -66,9 +66,9 @@ np_state_t *_np_test_ctx(char *name, char *desc, char *porttype, int port);
        np_destroy(ID, false), _CTX_i##__LINE__++)
 
 #define TCTX4(ID, DESC, PORTTYPE, PORT) TCTX5(ID, FUNC, DESC, PORTTYPE, PORT)
-#define TCTX2(ID, DESC)                 TCTX4(ID, DESC, "udp4", (3000 + __COUNTER__))
-#define TCTX1(DESC)                     TCTX2(context, DESC)
-#define CTX()                           TCTX1("")
+#define TCTX2(ID, DESC) TCTX4(ID, DESC, "udp4", (3000 + __COUNTER__))
+#define TCTX1(DESC)     TCTX2(context, DESC)
+#define CTX()           TCTX1("")
 
 #endif // _NP_TEST_MACROS_H_
 #ifndef _NP_TEST_MACROS_C_

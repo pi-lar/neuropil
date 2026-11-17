@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 #include "np_log.h"
@@ -445,9 +445,9 @@ void np_log_message(np_state_t   *context,
 
 void __np_log_write(np_state_t *context, np_log_entry_ptr entry) {
   size_t bytes_witten = 0;
-  bool     retry        = false;
+  bool   retry        = false;
   while (bytes_witten < entry->string_length) {
-      size_t current_bytes_witten = 0;
+    size_t current_bytes_witten = 0;
 
     if (context->settings->log_write_fn != NULL) {
       current_bytes_witten += entry->string_length;

@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 #include "htparse.h"
@@ -279,7 +279,7 @@ static const char *method_strmap[] = {
   static inline int hook_##__n##_run(htparser      *p,                         \
                                      htparse_hooks *hooks,                     \
                                      const char    *s,                         \
-                                     size_t         l) {                               \
+                                     size_t         l) {                       \
     htparse_log_debug("enter");                                                \
     if (hooks && (hooks)->__n) {                                               \
       return (hooks)->__n(p, s, l);                                            \

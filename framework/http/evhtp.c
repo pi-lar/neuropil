@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 #define _GNU_SOURCE
@@ -4292,10 +4292,10 @@ evhtp_connection_t *evhtp_connection_ssl_new(evbase_t        *evbase,
   conn->ssl    = SSL_new(ctx);
   conn->evbase = evbase;
   conn->bev    = bufferevent_openssl_socket_new(evbase,
-                                             -1,
-                                             conn->ssl,
-                                             BUFFEREVENT_SSL_CONNECTING,
-                                             BEV_OPT_CLOSE_ON_FREE);
+                                                -1,
+                                                conn->ssl,
+                                                BUFFEREVENT_SSL_CONNECTING,
+                                                BEV_OPT_CLOSE_ON_FREE);
 
   bufferevent_enable(conn->bev, EV_READ);
 

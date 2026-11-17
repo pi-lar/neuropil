@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 #ifndef _NP_SERIALIZATION_H_
@@ -168,7 +168,7 @@ bool np_serializer_read_encrypted(const void    *input_buffer,
 // only for debug puposes, test cases need access to these functions
 bool __np_buffer_reader(struct cmp_ctx_s *ctx, void *data, size_t limit);
 size_t
-     __np_buffer_writer(struct cmp_ctx_s *ctx, const void *data, size_t count);
+__np_buffer_writer(struct cmp_ctx_s *ctx, const void *data, size_t count);
 void __np_tree_deserialize_read_type(np_state_t     *context,
                                      np_tree_t      *tree,
                                      cmp_object_t   *obj,

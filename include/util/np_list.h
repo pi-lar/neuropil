@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 /**
@@ -131,12 +131,12 @@ real macros for convenience usage
   };                                                                           \
   TYPE##_pll_t *TYPE##_pll_init();                                             \
   bool          TYPE##_pll_insert(TYPE##_pll_t         *pll_list,              \
-                         TYPE                  value,                 \
-                         bool                  dups_ok,               \
-                         TYPE##_pll_cmp_func_t cmp_func);             \
+                                  TYPE                  value,                 \
+                                  bool                  dups_ok,               \
+                                  TYPE##_pll_cmp_func_t cmp_func);             \
   void          TYPE##_pll_remove(TYPE##_pll_t         *pll_list,              \
-                         TYPE                  value,                 \
-                         TYPE##_pll_cmp_func_t cmp_func);             \
+                                  TYPE                  value,                 \
+                                  TYPE##_pll_cmp_func_t cmp_func);             \
   void TYPE##_pll_delete(TYPE##_pll_t *pll_list, TYPE##_pll_node_t *iter);     \
   TYPE TYPE##_pll_replace(TYPE##_pll_t         *list,                          \
                           TYPE                  value,                         \
@@ -649,20 +649,20 @@ real macros for convenience usage
   void               TYPE##_sll_clear(TYPE##_sll_t *list);                     \
   void          TYPE##_sll_delete(TYPE##_sll_t *list, TYPE##_sll_node_t *tbr); \
   void          TYPE##_sll_clone(TYPE##_sll_t *sll_list_source,                \
-                        TYPE##_sll_t *sll_list_target);               \
+                                 TYPE##_sll_t *sll_list_target);               \
   TYPE          TYPE##_sll_find(TYPE##_sll_t         *sll_list,                \
-                       TYPE                  value,                   \
-                       TYPE##_sll_cmp_func_t fn_cmp,                  \
-                       TYPE                  default_return);                          \
+                                TYPE                  value,                   \
+                                TYPE##_sll_cmp_func_t fn_cmp,                  \
+                                TYPE                  default_return);         \
   bool          TYPE##_sll_contains(TYPE##_sll_t         *sll_list,            \
-                           TYPE                  value,               \
-                           TYPE##_sll_cmp_func_t fn_cmp);             \
+                                    TYPE                  value,               \
+                                    TYPE##_sll_cmp_func_t fn_cmp);             \
   TYPE##_sll_t *TYPE##_sll_merge(TYPE##_sll_t         *sll_list_a,             \
                                  TYPE##_sll_t         *sll_list_b,             \
                                  TYPE##_sll_cmp_func_t fn_cmp);                \
   void          TYPE##_sll_remove(TYPE##_sll_t         *sll_list,              \
-                         TYPE                  value,                 \
-                         TYPE##_sll_cmp_func_t fn_cmp);
+                                  TYPE                  value,                 \
+                                  TYPE##_sll_cmp_func_t fn_cmp);
 
 //
 // SLL (single linked list) implementation generator
@@ -698,7 +698,7 @@ real macros for convenience usage
   TYPE TYPE##_sll_find(TYPE##_sll_t         *sll_list,                         \
                        TYPE                  value,                            \
                        TYPE##_sll_cmp_func_t fn_cmp,                           \
-                       TYPE                  default_return) {                                  \
+                       TYPE                  default_return) {                 \
     TYPE ret                = default_return;                                  \
     sll_iterator(TYPE) iter = sll_first(sll_list);                             \
     while (iter != NULL) {                                                     \

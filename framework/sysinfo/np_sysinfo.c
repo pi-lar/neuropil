@@ -1,5 +1,5 @@
 //
-// SPDX-FileCopyrightText: 2016-2025 by pi-lar GmbH
+// SPDX-FileCopyrightText: 2016-2027 by pi-lar GmbH
 // SPDX-License-Identifier: OSL-3.0
 //
 #include "sysinfo/np_sysinfo.h"
@@ -538,7 +538,7 @@ int _np_http_handle_sysinfo_hash(ht_request_t  *request,
   if (NULL == sysinfo) {
     log_debug(LOG_SYSINFO, NULL, "Could not find system informations");
     http_status = HTTP_CODE_ACCEPTED;
-    json_obj    = _np_generate_error_json("key not found.",
+    json_obj = _np_generate_error_json("key not found.",
                                        "update request is send. please wait.");
   } else {
     log_debug(LOG_SYSINFO,
