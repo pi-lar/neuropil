@@ -12,6 +12,9 @@
 
 TestSuite(test_serialization_qcbor);
 
+#ifdef DEBUG
+// this test case only works if the debug flag is set, because parts of the
+// serialization code is only compiled in debug mode
 Test(test_serialization_qcbor,
      serialize_qcbor_np_dhkey_t,
      .description = "test the serialization of a dhkey") {
@@ -139,6 +142,7 @@ Test(test_serialization_qcbor,
               read_tst.value.dhkey.t[7]);
   }
 }
+#endif
 
 Test(test_serialization_qcbor,
      serialize_qcbor_np_token,
